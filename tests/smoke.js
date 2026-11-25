@@ -51,6 +51,12 @@ run({name:'Notile',fn:async()=>{
     expect(!bad.length,bad.slice(0,3).join(' | '));
     await pg.evaluate(()=>{state.xla.poi=[]});await pg.click('#tab-direct');await pg.click('#tab-xla');await pg.locator('.chip:visible',{hasText:'Numbness advice'}).first().click();
     expect((await pg.inputValue('#out')).includes('– Advised to avoid eating, hot drinks'),'advice tile did not write its sentence');await noErrors(pg)});
+  await test('ECR assessment: one tooth record per affected tooth, Patel class combined',async()=>{const pg=await page('/notile/');await pg.click('#tab-ecr');
+    const secs=()=>pg.$$eval('section.card',a=>a.filter(x=>x.offsetParent!==null).map(x=>x.querySelector('h2').childNodes[0].textContent.trim()));
+    expect((await secs()).filter(x=>/^Tooth \d/.test(x)).length===3,'should show one tooth record by default');
+    await pg.evaluate(()=>{Object.assign(state.ecr,{tooth:['UR1','UL1'],ph_1:'2',pe_1:'B',pc_1:'p',pftr:'Yes',pftrd:'2015'})});await pg.click('#tab-exam');await pg.click('#tab-ecr');
+    expect((await secs()).filter(x=>/^Tooth \d/.test(x)).length===6,'should show two tooth records');
+    const n=await pg.inputValue('#out');expect(n.includes('Patel 3D classification: 2Bp'),'Patel class missing');expect(n.includes('– Details: 2015'),'factor details missing');await noErrors(pg)});
   await test('a result sent from Guide Card can be added to the note, persists and removed',async()=>{const pg=await page('/notile/');
     await pg.evaluate(()=>localStorage.setItem('notile:inbox',JSON.stringify([{id:'gc1',src:'BSP periodontal diagnosis',text:'BPE: 4 3 2 / 2 3 4.\nDiagnosis: Generalised periodontitis stage III, grade B, currently unstable.',at:Date.now()}])));
     await pg.reload();await pg.waitForTimeout(500);
