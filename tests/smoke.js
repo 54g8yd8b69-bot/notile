@@ -56,7 +56,8 @@ run({name:'Notile',fn:async()=>{
     expect((await secs()).filter(x=>/^Tooth \d/.test(x)).length===3,'should show one tooth record by default');
     await pg.evaluate(()=>{Object.assign(state.ecr,{tooth:['UR1','UL1'],ph_1:'2',pe_1:'B',pc_1:'p',pftr:'Yes',pftrd:'2015'})});await pg.click('#tab-exam');await pg.click('#tab-ecr');
     expect((await secs()).filter(x=>/^Tooth \d/.test(x)).length===6,'should show two tooth records');
-    const n=await pg.inputValue('#out');expect(n.includes('Patel 3D classification: 2Bp'),'Patel class missing');expect(n.includes('– Details: 2015'),'factor details missing');await noErrors(pg)});
+    const n=await pg.inputValue('#out');expect(n.includes('Patel 3D class: 2Bp'),'Patel class missing');expect(n.includes('– Details: 2015'),'factor details missing');expect(n.includes('Number / jaw location: 2 teeth (maxilla 2, mandible 0)'),'jaw count missing');
+    await pg.evaluate(()=>{state.ecr.vtype='Follow-up review'});await pg.click('#tab-exam');await pg.click('#tab-ecr');expect((await secs()).filter(x=>/^Tooth \d/.test(x)).length===10,'treatment and follow-up should show at a follow-up visit');await noErrors(pg)});
   await test('a result sent from Guide Card can be added to the note, persists and removed',async()=>{const pg=await page('/notile/');
     await pg.evaluate(()=>localStorage.setItem('notile:inbox',JSON.stringify([{id:'gc1',src:'BSP periodontal diagnosis',text:'BPE: 4 3 2 / 2 3 4.\nDiagnosis: Generalised periodontitis stage III, grade B, currently unstable.',at:Date.now()}])));
     await pg.reload();await pg.waitForTimeout(500);

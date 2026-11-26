@@ -868,86 +868,124 @@ const T=[
   YN('tfu','Follow up arranged'),
   X('tfud','Follow up',{when:s=>s.tfu==='Yes',ph:'e.g. 2 weeks, splint removal and sensibility tests'})]}
 ]},
-// External cervical resorption: initial assessment proforma (ECR assessment standardisation QIP, draft 0.1).
-// History once, then a tooth record (clinical findings, imaging and diagnosis, decision) for up to four teeth:
-// one record shows per tooth picked under "Teeth suspected / known to be affected".
-(()=>{const YNU=['Yes','No','Unknown'],YNN=['Yes','No','Not assessed'],PN=['Positive','Negative','N/A'],MAXT=4;
-  const ynu=(id,label)=>[S(id,label,YNU),X(id+'d',`${label}: details`,{when:s=>s[id]==='Yes',sentence:true,nl:'– Details:',ph:'approximate year, affected tooth, comments'})];
-  const tooth=i=>{const n=i+1,k=x=>`${x}_${n}`,on=s=>i===0||(s.tooth||[]).length>i,W=f=>{const w=f.when;f.when=w?s=>on(s)&&w(s):on;return f};
+// External cervical resorption proforma (revised three-page version: history once per patient, then a tooth
+// assessment and a management-and-outcomes record per tooth). One tooth record shows per tooth picked under
+// "Suspected / affected teeth", up to four. Treatment carried out and follow-up show for those visit types only.
+(()=>{const YNU=['Yes','No','Unknown'],YNN=['Yes','No','Not assessed'],PN=['Positive','Negative','Not tested'],PAI=['Present','Absent','Indeterminate / unassessable'],MAXT=4;
+  const det=(id,label,ph)=>X(id+'d',`${label}: details`,{when:s=>s[id]==='Yes',sentence:true,nl:'– Details:',ph:ph||'timing, tooth, details'});
+  const ynu=(id,label)=>[S(id,label,YNU),det(id,label)];
+  const FACTORS=[['pftr','Dental trauma (including luxation)'],['pfor','Orthodontic treatment'],['pfpe','Periodontal treatment / instrumentation'],['pfsu','Surgery to tooth / jaws'],
+    ['pfib','Tooth whitening: internal bleaching'],['pfwh','Tooth whitening: external bleaching'],['pfbx','Parafunctional habits (e.g. bruxism)'],['pfbi','Biting habits (e.g. nail biting)'],
+    ['pfmo','Malocclusion'],['pfpl','Poor plaque control'],['pfbl','Periodontal bone loss / disease history'],['pfxl','Extraction of adjacent tooth/teeth'],
+    ['pfsy','Relevant systemic condition / medication'],['pfwi','Playing wind instruments*'],['pfca','Living with cats*'],['pfot','Other local / dental-specific factor'],['pfom','Other medical / systemic factor']];
+  // what the factor answers add up to, offered as the suggested "After history" tile
+  const histSug=s=>{const v=FACTORS.map(([id])=>s[id]);return [v.some(x=>x==='Yes')?'One or more factors identified':v.every(x=>x==='No')?'No relevant factor identified':'Assessment incomplete']};
+  const ageGroup=a=>{a=parseFloat(a);return !(a>=10)?'':a>=80?'80+':`${Math.floor(a/10)*10}–${Math.floor(a/10)*10+9}`};
+  const jaws=s=>{const t=s.tooth||[];if(!t.length)return '';const mx=t.filter(k=>k[0]==='U').length,md=t.length-mx;return `${t.length===1?'One tooth':`${t.length} teeth`} (maxilla ${mx}, mandible ${md})`};
+  const notInitial=s=>!!s.vtype&&s.vtype!=='Initial assessment',isFollow=s=>s.vtype==='Follow-up review';
+  const tooth=i=>{const n=i+1,k=x=>`${x}_${n}`,on=s=>i===0||(s.tooth||[]).length>i,W=(f,extra)=>{const w=f.when;f.when=s=>on(s)&&(!extra||extra(s))&&(!w||w(s));return f};
     const patel=s=>{const h=s[k('ph')],e=s[k('pe')],c=s[k('pc')];return h||e||c?`${h||'?'}${e||'?'}${c||'?'}`:''};
+    const jaw=s=>{const t=s[k('et')]||[];return t.length?(t.every(x=>x[0]==='U')?'Maxillary':t.every(x=>x[0]==='L')?'Mandibular':''):''};
+    const follow=m=>[
+      X(k(`f${m}d`),`Follow-up ${m}: date`,{short:true,ph:'dd/mm/yyyy'}),
+      N(k(`f${m}m`),`Follow-up ${m}: months since intervention`,{unit:' months'}),
+      S(k(`f${m}s`),`Follow-up ${m}: symptoms / clinical status`,['Asymptomatic','Symptomatic','Not assessed']),
+      X(k(`f${m}n`),`Follow-up ${m}: clinical notes`),
+      S(k(`f${m}r`),`Follow-up ${m}: radiographic status`,['Stable','Improving','Progressing','Uncertain','Not assessed']),
+      S(k(`f${m}h`),`Follow-up ${m}: healing outcome`,['Healed','Not healed','Uncertain','Too early / not reviewed'])];
     return [
-    {t:`Tooth ${n}: clinical findings`,f:[
-      TH(k('et'),'Affected tooth'),
+    {t:`Tooth ${n}: clinical assessment and local factors`,f:[
+      TH(k('et'),'Tooth'),
+      {id:k('jinfo'),type:'info',label:'Location',when:s=>!!jaw(s),html:s=>`<p class="sub">${jaw(s)} tooth</p>`,note:jaw},
+      S(k('dx'),'ECR diagnosis',['Confirmed','Suspected','Not ECR / alternative','Uncertain']),
+      X(k('dxalt'),'Alternative diagnosis',{when:s=>s[k('dx')]==='Not ECR / alternative'}),
       M(k('ps'),'Presenting symptoms',['None','Pain','Swelling']),
-      S(k('pink'),'Pink cervical discolouration / spot',['Present','Absent','Not assessed']),
-      S(k('portal'),'Portal of entry visible / accessible',YNN),
-      M(k('psite'),'Portal site',['Buccal','Palatal/lingual','Mesial','Distal']),
-      S(k('cold'),'Cold test',['Positive','Negative','Inconclusive','N/A']),
+      S(k('pink'),'Pink cervical spot',['Visible','Absent','Not assessed']),
+      S(k('portal'),'Portal of entry',['Identified','Not identified','Not assessed']),
+      M(k('psite'),'Portal site',['Buccal','Palatal/lingual','Mesial','Distal'],{when:s=>s[k('portal')]==='Identified'}),
+      N(k('ppd'),'Maximum probing depth',{unit:' mm'}),
+      S(k('pk3'),'Pocket over 3 mm',YNN),
+      S(k('pdist'),'Pocket distribution',['Isolated deep pocket','Generalised pocketing','None','Not assessed']),
+      S(k('bop'),'Bleeding on probing',YNU),
+      S(k('pus'),'Suppuration',YNU),
+      S(k('cold'),'Cold test',['Positive','Negative','Inconclusive','Not tested']),
       S(k('ept'),'EPT',PN),
       S(k('perc'),'Percussion',PN),
       S(k('palp'),'Palpation',PN),
-      N(k('ppd'),'Maximum probing depth',{unit:' mm'}),
-      S(k('ipock'),'Isolated pocket',YNN),
-      S(k('bop'),'Bleeding on probing',YNN),
-      S(k('pus'),'Suppuration',YNN),
-      S(k('mob'),'Tooth mobility',['0','I','II','III','Not assessed'],{compact:true}),
-      S(k('resto'),'Restorative status',['Unrestored','Intracoronal restoration','Extracoronal restoration']),
-      S(k('rct'),'Root canal treated',YNU),
-      S(k('acc'),'Previous endodontic access',YNU)].map(W)},
-    {t:`Tooth ${n}: imaging and diagnosis`,f:[
-      S(k('pa'),'Periapical radiograph',['Reviewed','Requested','Unavailable']),
+      S(k('mob'),'Mobility',['Grade 0','Grade I','Grade II','Grade III','Not assessed']),
+      S(k('resto'),'Restorative condition',['Unrestored','Intracoronal restoration','Extracoronal restoration']),
+      S(k('acc'),'Previous endodontic access',YNU),det(k('acc'),'Previous endodontic access','details'),
+      S(k('rct'),'Previous RCT',YNU),det(k('rct'),'Previous RCT','details')].map(f=>W(f))},
+    {t:`Tooth ${n}: radiographic assessment and classification`,f:[
+      {id:k('rinfo'),type:'info',label:'',note:()=>'',html:()=>'<p class="sub">Record only findings supported by the imaging reviewed, and mark unavailable investigations as such.</p>'},
+      S(k('pa'),'IOPA / PA radiograph',['Reviewed / taken','Requested','Unavailable']),
       X(k('pad'),'Radiograph date',{short:true,ph:'dd/mm/yyyy'}),
-      S(k('dx'),'Diagnosis',['ECR confirmed','ECR suspected','Alternative diagnosis']),
-      X(k('dxalt'),'Alternative diagnosis',{when:s=>s[k('dx')]==='Alternative diagnosis'}),
-      S(k('app'),'Lesion appearance (IOPA)',['Well differentiated','Poorly differentiated','Unclear']),
-      S(k('md'),'Mesio-distal position',['Mesial','Central','Distal']),
-      S(k('ca'),'Corono-apical level',['Cervical third','Middle third','Apical third']),
-      S(k('parl'),'Periapical radiolucency',YNU),
-      S(k('bl'),'Bone loss',YNU),
-      S(k('dm'),'Radiographic diameter reliably measurable',['Yes','No']),
-      N(k('diam'),'Maximum radiographic diameter',{unit:' mm',when:s=>s[k('dm')]==='Yes'}),
-      S(k('cbct'),'CBCT',['Reviewed','Requested','Not indicated','Not available']),
-      M(k('cbctr'),'CBCT reason / decision',['Extent','Treatment planning','Diagnostic uncertainty']),
-      S(k('heith'),'Heithersay classification',['Class 1','Class 2','Class 3','Class 4','Not classifiable / not assigned'],
+      S(k('app'),'Lesion differentiation (2D)',['Well differentiated','Poorly differentiated','Indeterminate']),
+      S(k('md'),'Mesiodistal position (2D)',['Mesial','Distal','Central','Multiple','Uncertain']),
+      S(k('ca'),'Apicocoronal position (2D)',['Cervical','Middle third','Apical third','Multiple','Uncertain']),
+      S(k('dm'),'Greatest lesion diameter',['Measured','Not measurable','Not assessed'],{noteFn:s=>s[k('dm')]==='Measured'?(s[k('diam')]?`${s[k('diam')]} mm`:'Measured'):(s[k('dm')]||'')}),
+      N(k('diam'),'Diameter in mm',{unit:' mm',noNote:true,when:s=>s[k('dm')]==='Measured'}),
+      S(k('parl'),'Periapical radiolucency',PAI),
+      S(k('bl'),'Associated bone loss (IOPA)',PAI),
+      S(k('cbct'),'CBCT taken',['Yes','No','Pending']),
+      X(k('cbctd'),'CBCT scan date',{short:true,ph:'dd/mm/yyyy',when:s=>s[k('cbct')]==='Yes'}),
+      S(k('nocbct'),'If no CBCT obtained',['Not required','Unrestorable on 2D imaging'],{when:s=>s[k('cbct')]==='No'}),
+      M(k('cbctr'),'CBCT indication / rationale',['Extent','Diagnostic uncertainty','Treatment planning','Not indicated']),
+      S(k('cbctf'),'CBCT findings',['Reviewed','Not reviewed'],{when:s=>s[k('cbct')]==='Yes'}),
+      X(k('cbctn'),'CBCT additional findings',{when:s=>s[k('cbct')]==='Yes'}),
+      S(k('heith'),'Heithersay class (if assigned)',['Class 1','Class 2','Class 3','Class 4','Not classifiable / not assigned'],
         {labels:['1 · small, shallow, at the cervical area','2 · close to the coronal pulp, little spread into the root','3 · into the coronal third of the root','4 · beyond the coronal third of the root','Not classifiable / not assigned']}),
-      S(k('ph'),'Patel 3D: height',['1','2','3','4'],{noNote:true,labels:['1 · at the CEJ, above the bone crest','2 · coronal third of the root','3 · middle third of the root','4 · apical third of the root']}),
-      S(k('pe'),'Patel 3D: circumferential spread',['A','B','C','D'],{noNote:true,labels:['A · up to 90°','B · over 90° to 180°','C · over 180° to 270°','D · over 270°']}),
-      S(k('pc'),'Patel 3D: proximity to the canal',['d','p'],{noNote:true,labels:['d · confined to dentine','p · probable pulpal involvement']}),
-      {id:k('pinfo'),type:'info',label:'Patel 3D classification',when:s=>!!patel(s),html:s=>`<div class="pdres"><b>Patel 3D classification: ${esc(patel(s))}</b><small>Height, circumferential spread, proximity to the canal (Patel et al., Int Endod J 2018)</small></div>`,note:patel},
-      X(k('imgobs'),'Additional imaging observations',{area:true})].map(W)},
-    {t:`Tooth ${n}: decision and plan`,f:[
-      S(k('rest'),'Restorability',['Restorable','Questionable','Unrestorable']),
-      M(k('plan'),'Agreed initial plan',['Monitor','Surgical repair','RCT + surgical repair','RCT / nonsurgical approach','Extraction','Further review']),
-      X(k('rat'),'Rationale / key constraints',{area:true}),
-      X(k('rev'),'Planned review / intervention date',{ph:'dd/mm/yyyy, or to be arranged'})].map(W)}]};
+      S(k('ph'),'Patel 3D (if assessable): height',['1','2','3','4'],{noNote:true,labels:['1 · at the CEJ, above the bone crest','2 · coronal third of the root','3 · middle third of the root','4 · apical third of the root']}),
+      S(k('pe'),'Patel 3D: circumference',['A','B','C','D'],{noNote:true,labels:['A · up to 90°','B · over 90° to 180°','C · over 180° to 270°','D · over 270°']}),
+      S(k('pc'),'Patel 3D: canal',['d','p'],{noNote:true,labels:['d · confined to dentine','p · probable pulpal involvement']}),
+      {id:k('pinfo'),type:'info',label:'Patel 3D class',when:s=>!!patel(s),html:s=>`<div class="pdres"><b>Patel 3D class: ${esc(patel(s))}</b><small>Height, circumference, canal (Patel et al., Int Endod J 2018)</small></div>`,note:patel},
+      S(k('pulp'),'Root canal / pulp relation',['Not involved','Suspected involvement','Uncertain','Not assessed']),
+      S(k('rest'),'Restorability',['Restorable','Questionable','Unrestorable','Not yet determined']),
+      X(k('restr'),'Restorability rationale'),
+      X(k('imgobs'),'Imaging / restorative notes',{area:true})].map(f=>W(f))},
+    {t:`Tooth ${n}: initial decision and treatment planning`,f:[
+      S(k('dec'),'Decision',['Monitor','Treat','Extract','Further assessment / undecided']),
+      S(k('ptx'),'Proposed treatment',['RCT alone (+/− direct ECR lesion restoration; no surgery)','RCT + surgical repair','Surgery alone','Extraction','Monitor']),
+      X(k('rat'),'Rationale / factors',{area:true}),
+      S(k('xwhy'),'Reason for extraction',['Unrestorable','Patient preference'],{when:s=>s[k('dec')]==='Extract'||s[k('ptx')]==='Extraction'}),
+      X(k('rev'),'Review due',{short:true,ph:'dd/mm/yyyy',when:s=>s[k('dec')]==='Monitor'||s[k('ptx')]==='Monitor'}),
+      N(k('revint'),'Review interval',{unit:' months',when:s=>s[k('dec')]==='Monitor'||s[k('ptx')]==='Monitor'})].map(f=>W(f))},
+    {t:`Tooth ${n}: treatment carried out`,f:[
+      {id:k('tinfo2'),type:'info',label:'',note:()=>'',html:()=>'<p class="sub">Complete when the intervention happens. Planned treatment goes in the section above.</p>'},
+      S(k('tst'),'Status',['Not started','Ongoing','Completed','Deferred / declined']),
+      X(k('tdate'),'Date(s) of treatment',{ph:'dd/mm/yyyy, and any additional dates'}),
+      S(k('tact'),'Actual management',['Monitoring only','RCT alone (without surgery)','RCT + surgery','Surgery alone','Extraction']),
+      S(k('trep'),'RCT-alone lesion repair',['No direct repair','Direct ECR lesion restoration','N/A','Unknown'],{when:s=>s[k('tact')]==='RCT alone (without surgery)'}),
+      X(k('tdet'),'Surgical / repair details',{ph:'material / technique'}),
+      S(k('tret'),'Tooth retained after care',['Yes','No','Not yet known'])].map(f=>W(f,notInitial))},
+    {t:`Tooth ${n}: follow-up and outcomes`,f:[
+      {id:k('finfo'),type:'info',label:'',note:()=>'',html:()=>'<p class="sub">Judge “Healed” against the locally agreed criteria.</p>'},
+      ...follow(1),...follow(2),
+      S(k('fover'),'Overall disease status',['Healed','Stable','Persistent disease','Progression','Uncertain']),
+      S(k('fadd'),'Additional intervention',['None','Further RCT / repair','Extraction']),
+      X(k('fnote'),'Outcome notes / plan',{area:true})].map(f=>W(f,isFollow))}]};
   return {g:'Assess',id:'ecr',name:'ECR assessment',sections:[
-    {t:'Presentation and referral',f:[
+    {t:'Patient presentation',f:[
+      S('vtype','This visit',['Initial assessment','Decision / treatment','Follow-up review'],{def:'Initial assessment'}),
       N('age','Age at assessment',{unit:' years'}),
-      S('sex','Sex',['Female','Male','Other / not recorded']),
-      S('refdx','Referring diagnosis',['Suspected ECR','Confirmed ECR','Incidental finding']),
-      X('reason','Reason for review'),
-      TH('tooth','Teeth suspected / known to be affected'),
-      {id:'tinfo',type:'info',label:'',when:s=>(s.tooth||[]).length>1,note:()=>'',html:s=>`<p class="sub">${(s.tooth||[]).length>MAXT?`This template holds a detailed record for ${MAXT} teeth. Use a second note for the others.`:`A tooth record is shown below for each of the ${(s.tooth||[]).length} teeth.`}</p>`},
-      M('sym','Symptoms',['None','Pain','Swelling']),
-      S('prevtx','Previous ECR treatment / review',['No','Yes','Unknown']),
+      S('ageg','Age group',['10–19','20–29','30–39','40–49','50–59','60–69','70–79','80+'],{compact:true,sug:s=>[ageGroup(s.age)],noteFn:s=>s.ageg||ageGroup(s.age)}),
+      S('sex','Sex (recorded)',['Male','Female','Other','Not recorded']),
+      X('refsrc','Referral source / reason'),
+      S('refdx','Reason for assessment',['Suspected ECR','Confirmed ECR referral','Incidental finding']),
+      S('wlist2','Shared ECR worklist (portal)',['Yes','No','Uncertain']),
+      S('prevass','Previous ECR assessment',YNU),
+      TH('tooth','Suspected / affected teeth'),
+      {id:'jinfo',type:'info',label:'Number / jaw location',when:s=>!!jaws(s),note:jaws,
+        html:s=>`<p class="sub">${esc(jaws(s))}. ${(s.tooth||[]).length>MAXT?`This template holds a detailed record for ${MAXT} teeth. Use a second note for the others.`:(s.tooth||[]).length>1?'A tooth record is shown below for each tooth.':''}</p>`},
+      M('sym','Symptoms (patient-level)',['None','Pain','Swelling']),
+      S('prevtx','Previous ECR treatment',['None','Yes','Unknown']),
       X('prevtxd','Previous ECR treatment: details',{when:s=>s.prevtx==='Yes',sentence:true,nl:'– Details:'})]},
-    {t:'Predisposing factors and dental history',f:[
-      {id:'pfinfo',type:'info',label:'',note:()=>'',html:()=>'<p class="sub">Yes = reported or present, No = explicitly denied or absent, Unknown = not elicited. Associations are not proof of causation.</p>'},
-      ...ynu('pftr','Dental trauma (including luxation)'),
-      ...ynu('pfor','Orthodontic treatment'),
-      ...ynu('pfpe','Periodontal treatment / instrumentation'),
-      ...ynu('pfib','Previous internal bleaching'),
-      ...ynu('pfwh','Previous external tooth whitening'),
-      ...ynu('pfsu','Surgery involving tooth / jaws'),
-      ...ynu('pfxl','Extraction of adjacent tooth/teeth'),
-      ...ynu('pfpa','Parafunction / tooth-contact habit'),
-      ...ynu('pfpl','Poor plaque control / periodontal disease'),
-      ...ynu('pfot','Other dental history / local factor')]},
-    {t:'Medical and additional history',f:[
-      S('mhx','Relevant medical history / medications',['None identified','Present','Not reviewed']),
-      X('mhxd','Relevant medical history: details',{when:s=>s.mhx==='Present',area:true}),
-      X('expo','Other history / exploratory exposures',{ph:'e.g. wind instrument playing, cat exposure'}),
-      {id:'exinfo',type:'info',label:'',note:()=>'',html:()=>'<p class="sub">Exploratory exposures are recorded for the QIP and are not established risk factors.</p>'}]},
+    {t:'Risk factors and relevant history',f:[
+      {id:'pfinfo',type:'info',label:'',note:()=>'',html:()=>'<p class="sub">Answer every factor. Unknown means not known or not elicited, and should not be read as absent. Give the approximate date and affected tooth where you can.</p>'},
+      ...FACTORS.flatMap(([id,label])=>ynu(id,label)),
+      {id:'exinfo',type:'info',label:'',note:()=>'',html:()=>'<p class="sub">* Exploratory factors from the original 2025 QIP, not established causes of ECR. Associations do not imply causation.</p>'},
+      S('hist','After history',['No relevant factor identified','One or more factors identified','Assessment incomplete'],{sug:histSug}),
+      X('mhxd','Relevant medical history / medication',{area:true})]},
     ...Array.from({length:MAXT},(_,i)=>tooth(i)).flat()]}})(),
 {g:'Restorative',id:'direct',name:'Direct restoration',sections:[
  {t:'Pre-op',f:[...MH,TH(),
@@ -1882,8 +1920,8 @@ dMore('obt',[
 
 // --- ECR assessment (new Discussion section)
 {const ecrAny=(key,v)=>s=>[1,2,3,4].some(n=>has(s,`${key}_${n}`,v));
- const ecrCbct=s=>[1,2,3,4].some(n=>['Reviewed','Requested'].includes(s[`cbct_${n}`]));
- DISC.ecr={after:'Tooth 4: decision and plan',f:[
+ const ecrCbct=s=>[1,2,3,4].some(n=>['Yes','Pending'].includes(s[`cbct_${n}`]));
+ DISC.ecr={after:'Tooth 4: follow-up and outcomes',f:[
   D('dexp','Explained',[
     I('Diagnosis','External cervical resorption explained: cells from the gum are resorbing the tooth from the outside, starting near the gum line.',{sug:()=>true}),
     I('Cause','Explained that the cause is often unclear; past trauma, orthodontic treatment and other factors are associated with it but are not proven causes.'),
@@ -1892,21 +1930,21 @@ dMore('obt',[
     I('Findings shown','Radiographs and scans shown and explained to the patient.'),
     I('Progression','Explained that untreated lesions tend to progress, at a rate that cannot be predicted.')]),
   D('dopt','Options discussed',[
-    I('Monitor','Review and monitor with periodic radiographs, accepting that the lesion may progress.',{sug:ecrAny('plan','Monitor')}),
-    I('Surgical repair','Surgical repair: raising the gum, removing the resorptive tissue and restoring the defect.',{sug:ecrAny('plan','Surgical repair')}),
-    I('RCT with surgical repair','Root canal treatment combined with surgical repair of the defect.',{sug:ecrAny('plan','RCT + surgical repair')}),
-    I('Nonsurgical repair','Repair from inside the tooth with root canal treatment, without surgery.',{sug:ecrAny('plan','RCT / nonsurgical approach')}),
-    I('Extraction','Extraction of the tooth.',{sug:ecrAny('plan','Extraction')}),
+    I('Monitor','Review and monitor with periodic radiographs, accepting that the lesion may progress.',{sug:ecrAny('ptx','Monitor')}),
+    I('Surgical repair','Surgical repair: raising the gum, removing the resorptive tissue and restoring the defect.',{sug:ecrAny('ptx','Surgery alone')}),
+    I('RCT with surgical repair','Root canal treatment combined with surgical repair of the defect.',{sug:ecrAny('ptx','RCT + surgical repair')}),
+    I('Nonsurgical repair','Repair from inside the tooth with root canal treatment, without surgery.',{sug:ecrAny('ptx','RCT alone (+/− direct ECR lesion restoration; no surgery)')}),
+    I('Extraction','Extraction of the tooth.',{sug:ecrAny('ptx','Extraction')}),
     I('Leave until symptomatic','For a tooth that cannot be treated: leave it in place until it causes symptoms, then extract.'),
-    I('Replacement options','Replacement options after extraction discussed: implant, bridge, denture or leaving the gap.',{sug:ecrAny('plan','Extraction')})]),
+    I('Replacement options','Replacement options after extraction discussed: implant, bridge, denture or leaving the gap.',{sug:ecrAny('ptx','Extraction')})]),
   D('drisk','Risks discussed',[
     I('Guarded prognosis','Long-term outlook is guarded and depends on the size and position of the lesion.',{sug:()=>true}),
     I('Recurrence','The resorption can continue or recur after treatment.'),
     I('Tooth loss','The tooth may be lost despite treatment.'),
     I('Loss of vitality','The nerve may be affected by the lesion or its treatment, and root canal treatment may be needed.'),
-    I('Gum recession','Surgical repair can leave gum recession, a visible restoration margin and sensitivity.',{rel:s=>ecrAny('plan','Surgical repair')(s)||ecrAny('plan','RCT + surgical repair')(s)}),
+    I('Gum recession','Surgical repair can leave gum recession, a visible restoration margin and sensitivity.',{rel:s=>ecrAny('ptx','Surgery alone')(s)||ecrAny('ptx','RCT + surgical repair')(s)}),
     I('Fracture','A weakened tooth can fracture at the neck.'),
-    I('Unrestorable at surgery','The lesion may prove more extensive at surgery than on the scan, and the tooth may be found unrestorable.',{rel:s=>ecrAny('plan','Surgical repair')(s)||ecrAny('plan','RCT + surgical repair')(s)}),
+    I('Unrestorable at surgery','The lesion may prove more extensive at surgery than on the scan, and the tooth may be found unrestorable.',{rel:s=>ecrAny('ptx','Surgery alone')(s)||ecrAny('ptx','RCT + surgical repair')(s)}),
     I('Other teeth','Other teeth can be affected, so review radiographs are advised.')]),
   ...OUTCOME]};}
 
