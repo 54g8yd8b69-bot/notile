@@ -34,6 +34,9 @@ The switch at the top chooses the setting, remembered on the device. **Practice*
 
 ## Checks, lists and linked fields
 
+- **Unscheduled care beyond the pulp and apex.** An "Other diagnosis" row (pericoronitis, dry socket, TMD, dentine hypersensitivity, lost restoration, de-cemented crown, denture problem) suggests a matching explanation point and advice chips, drafted from SDCEP Management of Acute Dental Problems. Nothing is written until the point is accepted, and the copy check stops asking for a pulpal work-up once another diagnosis is recorded.
+- **New patient / review.** Vaping has its own sentence; diabetes as a periodontal risk factor and jaw joint self-care are suggested from the findings.
+
 - **Check before copying.** Copy note first looks for single-answer fields and tooth pickers that are showing but not answered. It lists them above the note and outlines them in the form: tap one to go to it, or **Copy anyway**. Turn the check off with *Don't check before copying*, and back on in My lists. A note you have edited by hand is not checked.
 - **My lists.** One list feeds the same field in every template: local anaesthetic, temporary dressing, liner / base, temporary crown or bridge, temporary cement and cement, each with an optional default. Nurse names are offered in the Nurse box above the patients (the nurse goes in the note header), and lab names in the Lab box in Indirect and Dentures. If you change a field's chips in one template with Adjust template, that template keeps its own. Saved on the device and included in Backup.
 - **Fields that show after an answer.** In Adjust template → Fields and layout, a field you add can be set to *Show only when* another field has a given answer. It can also be a fixed sentence that goes into the note only then (for example, a post-op warning when a particular liner is chosen).

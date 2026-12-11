@@ -626,10 +626,14 @@ function sealTxt(s){const a=Array.isArray(s.core)?s.core:(s.core?[s.core]:[]);if
   if(a.includes('Composite core')&&!sdr&&!pk)p.push('composite core placed');
   a.filter(x=>!['Cavit','IRM','GIC','Composite core'].includes(x)).forEach(x=>p.push(x));
   const t=p.join(', ');return t.charAt(0).toUpperCase()+t.slice(1)}
+// Unscheduled care: diagnoses beyond the pulp and apex (SDCEP Management of Acute Dental Problems)
+const ODX=['Pericoronitis','Dry socket (alveolar osteitis)','TMD','Dentine hypersensitivity','Lost or fractured restoration','De-cemented crown or bridge','Denture problem'];
+const ODX_TXT={'Dry socket (alveolar osteitis)':'dry socket','TMD':'TMD'};
+const odxOf=s=>Array.isArray(s.odx)?s.odx:[];
 const BES_DX=[
   S('dx','Pulpal diagnosis',['Reversible pulpitis','Irreversible pulpitis','Pulp necrosis']),
   S('pdx','Periapical diagnosis',['Transient apical periodontitis','Symptomatic apical periodontitis','Asymptomatic apical periodontitis','Chronic apical abscess','Acute apical abscess','Condensing osteitis'])];
-const dxTxt=s=>[s.dx,s.pdx].filter(Boolean).join(' with ').toLowerCase();
+const dxTxt=s=>[...[s.dx,s.pdx].filter(Boolean).map(x=>x.toLowerCase()),...odxOf(s).map(x=>ODX_TXT[x]||x.toLowerCase())].join(' with ');
 
 const TH=(id='tooth',label='Tooth')=>({id,label,type:'teeth'});
 // TM: tapping a finding opens the tooth chart for it; 'none' options are plain toggles
@@ -891,16 +895,17 @@ const T=[
  {t:'Radiographs',f:RAD},
  {t:'Diagnosis',f:[
   ...BES_DX,
+  M('odx','Other diagnosis',ODX),
   X('dxn','Diagnosis notes')]},
  {t:'Treatment',f:[
-  M('tx','Treatment today',['Temporary dressing','Pulp extirpation','Ca(OH)₂ dressing','Incision and drainage','Occlusal adjustment','Irrigation + Alvogyl','Extraction','Advice only']),
+  M('tx','Treatment today',['Temporary dressing','Pulp extirpation','Ca(OH)₂ dressing','Incision and drainage','Occlusal adjustment','Irrigation + Alvogyl','Irrigation under operculum','Desensitising agent applied','Sharp edge smoothed','Crown or bridge recemented','Denture eased','Extraction','Advice only']),
   ...AC(s=>has(s,'tx','Extraction')||has(s,'tx','Incision and drainage'),emergRisk),
   ...MRONJ(s=>has(s,'tx','Extraction')),
   ...LA(),
   S('temp','Temporary',['Cavit','IRM','GIC','Cavit + GIC'],{when:s=>has(s,'tx','Temporary dressing')||has(s,'tx','Pulp extirpation')}),
   S('abx','Antibiotics',['Not indicated','Prescribed – spreading infection / systemic signs']),
   X('rx','Prescription',{when:s=>s.abx&&s.abx!=='Not indicated',ph:'drug, dose, frequency, duration'}),
-  M('adv','Advice',['Analgesia advice','Return if swelling increases or difficulty swallowing/breathing','Seek urgent care out of hours (NHS 24 / 111)']),
+  M('adv','Advice',['Analgesia advice','Return if swelling increases or difficulty swallowing/breathing','Seek urgent care out of hours (NHS 24 / 111)','Keep the area clean, brushing gently','Avoid smoking','Desensitising toothpaste applied to the area','Avoid acidic food and drink','Soft diet and rest the jaw','Local heat or ice','Leave the denture out if sore'],{sug:s=>emergAdvSug(s)}),
   X('fu','Follow-up',{ph:'e.g. 2/52 for definitive tx'})]}
 ]},
 {g:'Assess',id:'treat',name:'Treatment',sections:[
@@ -1646,7 +1651,7 @@ exam:{after:'Risk & plan',f:[
     I('Radiographs','Reason for radiographs and the small radiation dose explained.',{rel:s=>s.rad&&s.rad!=='Not indicated'}),
     I('Gum health',s=>`BPE scores explained${s.bpe&&s.bpe.some(x=>/[34]/.test(x))?', including pockets needing further periodontal care':''}, with how gum disease relates to home care and smoking.`,{sug:s=>s.bpe&&s.bpe.some(x=>/[234]/.test(x))}),
     I('Caries risk',s=>`Caries risk (${(s.cr||'assessed').toLowerCase()}) explained, with diet and fluoride advice.`,{sug:s=>s.cr==='High'}),
-    I('Smoking','Effect of smoking on gum disease, healing and oral cancer risk explained, and cessation support offered.',{rel:s=>s.smk==='Current smoker'||s.smk==='Vapes',sug:s=>s.smk==='Current smoker'}),
+    I('Smoking',s=>s.smk==='Vapes'?'Vaping discussed: less harmful than smoking but not risk-free, with long-term effects on the mouth still uncertain; support to stop offered if wanted.':'Effect of smoking on gum disease, healing and oral cancer risk explained, and cessation support offered.',{rel:s=>s.smk==='Current smoker'||s.smk==='Vapes',sug:s=>s.smk==='Current smoker'}),
     I('Alcohol','Alcohol and oral cancer risk explained.',{rel:s=>s.alc==='Above 14 units/wk',sug:s=>s.alc==='Above 14 units/wk'}),
     I('Implant maintenance','Implant maintenance explained: cleaning around implants and regular reviews to prevent peri-implant disease.',{rel:s=>has(s,'prosth','Implant restorations')}),
     I('Treatment options','Treatment options for findings discussed; see treatment plan.',{rel:s=>!!(s.tp||'').trim()}),
@@ -2216,6 +2221,30 @@ DISC.pcare={after:'Diagnosis',f:DISC.emerg.f.map(f=>f.type!=='disc'?f:{...f,item
 dItems('pcare','dexpect',[
   I('Urgent care only','Explained that today’s appointment was for urgent care, and definitive treatment needs arranging.'),
   I('Definitive treatment booked','Definitive treatment options discussed and the next appointment booked.')]);
+// --- Unscheduled care: conditions beyond the pulp and apex, each explained in its own point
+function emergAdvSug(s){const o=odxOf(s),a=[],add=(...x)=>x.forEach(v=>{if(!a.includes(v))a.push(v)});
+  if(o.includes('Pericoronitis'))add('Analgesia advice','Keep the area clean, brushing gently');
+  if(o.includes('Dry socket (alveolar osteitis)'))add('Analgesia advice','Avoid smoking','Keep the area clean, brushing gently');
+  if(o.includes('TMD'))add('Analgesia advice','Soft diet and rest the jaw','Local heat or ice');
+  if(o.includes('Dentine hypersensitivity'))add('Desensitising toothpaste applied to the area','Avoid acidic food and drink');
+  if(o.includes('Denture problem'))add('Leave the denture out if sore');
+  return a}
+const odxI=(k,dx,t)=>I(k,t,{rel:s=>odxOf(s).includes(dx),sug:s=>odxOf(s).includes(dx)});
+DISC.emerg.f.unshift(D('dcond','Condition explained',[
+  odxI('Pericoronitis','Pericoronitis','Pericoronitis explained: inflammation of the gum over a partly erupted tooth, where food and plaque collect. Advised to keep the area clean; removal of the tooth is considered if it keeps recurring.'),
+  odxI('Dry socket','Dry socket (alveolar osteitis)',s=>`Dry socket explained: the blood clot has been lost from the socket, leaving the bone exposed and sore. ${has(s,'tx','Irrigation + Alvogyl')?'The socket was irrigated and dressed with Alvogyl to ease this while it heals':'Irrigating and dressing the socket can ease this while it heals'}; regular pain relief and avoiding smoking advised.`),
+  odxI('TMD self-care','TMD','Jaw joint and muscle pain (TMD) explained. Self-care advised: soft diet, resting the jaw, avoiding chewing gum, and local heat or ice; review if symptoms do not improve.'),
+  odxI('Hypersensitivity','Dentine hypersensitivity','Dentine hypersensitivity explained. Advised to avoid acidic food and drink and to apply desensitising toothpaste to the area with a finger; further options (fluoride varnish or sealing the area) if it does not settle.'),
+  odxI('Lost restoration','Lost or fractured restoration','Explained that the restoration has been lost or broken and that the tooth needs a definitive restoration; a temporary dressing protects it in the meantime.'),
+  odxI('De-cemented crown','De-cemented crown or bridge','Explained that the crown or bridge had come off and the tooth underneath was checked; recementing may not last if the tooth or the fit has changed, and a replacement may be needed.'),
+  odxI('Denture','Denture problem','Denture problem explained. Advised to leave the denture out if it is causing soreness until it is adjusted; a reline or new denture is considered if it stays loose.')],
+  {when:s=>odxOf(s).length>0}));
+// the copy check does not ask for a pulpal work-up once another diagnosis is recorded
+(()=>{const sk=s=>odxOf(s).length>0;T.find(t=>t.id==='emerg').sections.forEach(sec=>sec.f.forEach(f=>{if(['dx','pdx','linger','night','sens','ttp','mob'].includes(f.id))f.gapSkip=sk}))})();
+// --- New patient / review: diabetes as a periodontal risk factor, and jaw joint self-care
+dItems('exam','dexp',[
+  I('Diabetes and gum disease','Link between diabetes and gum disease explained: poorer blood sugar control raises the risk and slows the response to treatment.',{rel:s=>has(s,'pdrf','Diabetes'),sug:s=>has(s,'pdrf','Diabetes')}),
+  I('Jaw joint (TMD)','Jaw joint findings explained. Self-care advised: soft diet, resting the jaw, avoiding chewing gum, and local heat or ice; review if symptoms persist.',{rel:s=>Array.isArray(s.tmj)&&s.tmj.some(x=>x!=='NAD'),sug:s=>has(s,'tmj','Tender on palpation')||has(s,'tmj','Limited opening')})]);
 // --- every template: understanding and questions
 Object.keys(DISC).forEach(tid=>dMore(tid,[D('dund','Understanding and questions',[
   I('Chance to ask questions','Patient given the opportunity to ask questions, and these were answered.',{sug:()=>true}),
@@ -2924,7 +2953,7 @@ let GAPON=null;
 const gapAns=(f,s)=>{const v=s[f.id];if(f.type==='teeth')return Array.isArray(v)&&v.length>0;return !!(v&&String(v).trim())||!!other(f,s)};
 const gapLbl=f=>String(f.label||'').replace(/<[^>]*>/g,'').trim();
 function gapFor(t){const s=state[t.id];if(t.letter)return [];const off=Array.isArray(s.__off)?s.__off:[];const c=cur;cur=t;
-  try{return t.sections.filter(sec=>!off.includes(sec.t)).flatMap(sec=>sec.f.filter(f=>(f.type==='single'||f.type==='teeth')&&gapLbl(f)&&!f.noNote&&!(f.options&&!f.options.length)&&(!f.when||f.when(s))&&!gapAns(f,s)).map(f=>({f,sec:sec.t,t})))}finally{cur=c}}
+  try{return t.sections.filter(sec=>!off.includes(sec.t)).flatMap(sec=>sec.f.filter(f=>(f.type==='single'||f.type==='teeth')&&gapLbl(f)&&!f.noNote&&!(f.options&&!f.options.length)&&(!f.when||f.when(s))&&!(f.gapSkip&&f.gapSkip(s))&&!gapAns(f,s)).map(f=>({f,sec:sec.t,t})))}finally{cur=c}}
 // in a visit, a shared question (pre-op, discussion, plan) answered in one procedure counts for all of them
 function gapList(){if(cur.letter||typeof edS().__ed==='string')return [];const m=mixOf();if(!m)return gapFor(cur);
   return m.flatMap(gapFor).filter(g=>!(MIX_SHARED.includes(g.sec)&&m.some(o=>o!==g.t&&allF(o).some(f=>f.id===g.f.id&&(!f.when||f.when(state[o.id]))&&gapAns(f,state[o.id])))))}
