@@ -416,24 +416,46 @@ dialog.ccdlg[open]{display:flex;flex-direction:column}
 .chopts label{display:flex;align-items:center;gap:6px;cursor:pointer}
 .chopts input{accent-color:var(--teal);width:17px;height:17px;margin:0}
 .chopts[hidden]{display:none}
+/* Hospital / Practice setting */
+.mode{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.mode button{font:inherit;font-size:.88rem;font-weight:500;border:0;background:none;color:var(--fg);padding:7px 14px;min-height:38px;cursor:pointer}
+.mode button+button{border-left:1px solid var(--line)}
+.mode button[aria-pressed="true"]{background:var(--tab-on);color:var(--tab-on-fg);font-weight:700}
+html[data-setting="practice"] .cbar.hosp{display:none}
+.tgrp[hidden],.tab[hidden],.visit[hidden]{display:none!important}
+.tab.inv:not([aria-selected="true"]){border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+/* This visit: more than one procedure in one note */
+.visit{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:10px 14px;margin:-6px 0 14px}
+.visit>.lbl{font-weight:600}
+.vone{font-weight:600}
+.vlist{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.vp{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.vp[aria-current="true"]{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal);background:var(--chipon)}
+.vgo{font:inherit;font-weight:600;font-size:.92rem;background:none;border:0;color:var(--fg);padding:8px 10px;min-height:40px;cursor:pointer;text-align:left}
+.vrm{font:inherit;background:none;border:0;border-left:1px solid var(--line);color:var(--muted);padding:0 11px;min-width:36px;cursor:pointer}
+.vrm:hover{color:var(--red,#C2303A)}
+.vadd{font:inherit;font-weight:600;font-size:.9rem;color:var(--teal);background:transparent;border:1px dashed var(--teal);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
+.vhint{flex-basis:100%;font-size:.85rem;color:var(--muted)}
+.vhint.warn{color:var(--fg);background:var(--gapbg);border:1px solid var(--gapln);border-radius:8px;padding:6px 10px}
 </style>
 
 <div class="wrap">
   <header>
     <h1><a class="homelink" href="/" title="Back to all apps">Noti<span>le</span></a></h1>
     <p class="sub">Tap through, check the note, copy it into your records system.</p>
+    <div class="mode" id="modeSel" role="group" aria-label="Setting"><button type="button" data-mode="hospital" aria-pressed="true" title="Hospital templates, with clinic, supervisor and patient checks">Hospital</button><button type="button" data-mode="practice" aria-pressed="false" title="General practice urgent care, without hospital fields">Practice</button></div>
   </header>
   <details class="clin" id="clin">
     <summary><span class="clsum" id="clsum">Add your name, grade and clinic</span><span class="cledit">Edit</span></summary>
     <div class="clgrid">
       <div class="field"><label class="lbl" for="cl-name">Your name</label><input type="text" id="cl-name" data-cl="name" autocomplete="name"></div>
-      <div class="field"><label class="lbl" for="cl-grade">Grade</label><select id="cl-grade" data-cl="grade"><option value=""></option><option>Dental student</option><option>Dental hygienist / therapist</option><option>DCT1</option><option>DCT2</option><option>DCT3</option><option>Specialty dentist</option><option>StR</option><option>Associate specialist</option><option>Consultant</option></select></div>
+      <div class="field"><label class="lbl" for="cl-grade">Grade</label><select id="cl-grade" data-cl="grade"><option value=""></option><option>Dentist</option><option>Dental student</option><option>Dental hygienist / therapist</option><option>DCT1</option><option>DCT2</option><option>DCT3</option><option>Specialty dentist</option><option>StR</option><option>Associate specialist</option><option>Consultant</option></select></div>
       <div class="field"><label class="lbl" for="cl-gdc">GDC number</label><input type="text" id="cl-gdc" data-cl="gdc" inputmode="numeric"></div>
 
 
     </div>
   </details>
-  <div class="clinicbar"><div class="field cbar"><label class="lbl" for="cl-clinic">Clinic</label><input type="text" id="cl-clinic" data-cl="clinic" list="cl-clinic-list" autocomplete="off" placeholder="Type your clinic, e.g. Restorative new patients"><datalist id="cl-clinic-list"></datalist></div><div class="field cbar"><label class="lbl" for="cl-sup">Supervisor</label><input type="text" id="cl-sup" data-cl="sup" list="cl-sup-list" autocomplete="off" placeholder="Type a name, e.g. Dr A Smith"><datalist id="cl-sup-list"></datalist></div><div class="field cbar"><label class="lbl" for="cl-nurse">Nurse</label><input type="text" id="cl-nurse" data-cl="nurse" list="cl-nurse-list" autocomplete="off" placeholder="Type or pick a name"><datalist id="cl-nurse-list"></datalist></div></div>
+  <div class="clinicbar"><div class="field cbar hosp"><label class="lbl" for="cl-clinic">Clinic</label><input type="text" id="cl-clinic" data-cl="clinic" list="cl-clinic-list" autocomplete="off" placeholder="Type your clinic, e.g. Restorative new patients"><datalist id="cl-clinic-list"></datalist></div><div class="field cbar hosp"><label class="lbl" for="cl-sup">Supervisor</label><input type="text" id="cl-sup" data-cl="sup" list="cl-sup-list" autocomplete="off" placeholder="Type a name, e.g. Dr A Smith"><datalist id="cl-sup-list"></datalist></div><div class="field cbar"><label class="lbl" for="cl-nurse">Nurse</label><input type="text" id="cl-nurse" data-cl="nurse" list="cl-nurse-list" autocomplete="off" placeholder="Type or pick a name"><datalist id="cl-nurse-list"></datalist></div></div>
   <datalist id="dl-labs"></datalist>
   <section class="pbar" aria-label="Today's patients">
     <div class="phead"><span class="lbl">Today's patients</span><button type="button" class="addpt" id="addpt">+ New patient</button></div>
@@ -443,6 +465,7 @@ dialog.ccdlg[open]{display:flex;flex-direction:column}
     </div>
   </section>
   <nav class="tabs" id="tabs" role="tablist" aria-label="Templates"></nav>
+  <div class="visit" id="visit" role="group" aria-label="This visit" hidden></div>
   <div class="toolbar" id="toolbar">
     <div class="tgroup"><label class="lbl" for="psel">Presets</label>
       <select id="psel"><option value="">Choose a preset</option></select>
@@ -1412,6 +1435,57 @@ const OBT_T={g:'Prosthetics',id:'obt',name:'Obturator',sections:[
 ]};
 T.push(OBT_T);
 T.push(LT);
+// ---------- Practice: urgent care in general practice (no hospital patient checks, referral or waiting lists) ----------
+const pcTx=(...k)=>s=>k.some(x=>has(s,'tx',x));
+const pcLA=s=>(s.tx||[]).some(x=>x!=='Occlusal adjustment'&&x!=='Advice only');
+const PC_SOCKET=['Bite on gauze 20–30 min','No rinsing 24 h','Warm salt water mouthwash from tomorrow','Avoid smoking','Bleeding management advice'];
+const PC_DRESS=['Temporary dressing advice','Avoid chewing on tooth until restored'];
+T.push({g:'Practice',id:'pcare',name:'Urgent care',practice:true,sections:[
+ {t:'History',f:[...MH,
+  X('pc','Complaint',{area:true,ph:'in the patient’s own words'}),
+  TH('tooth','Site'),
+  X('onset','Onset / duration',{ph:'e.g. 3 days, worsening'}),
+  M('char','Character',['Sharp','Dull','Throbbing','Aching','Radiating']),
+  M('trig','Triggers',['Cold','Hot','Sweet','Biting','Spontaneous','Lying down']),
+  S('linger','Lingers after stimulus',['No','Seconds','Minutes+']),
+  S('night','Wakes at night',['No','Yes']),
+  X('analg','Analgesia taken',{ph:'drug, dose, effect'}),
+  S('pain','Pain score',['1–3','4–6','7–8','9–10'])]},
+ {t:'Examination',f:[
+  S('eo','Extra-oral',['NAD','Facial swelling','Lymphadenopathy','Trismus'],{def:'NAD'}),
+  S('sys','Systemic',['Afebrile, systemically well','Febrile','Spreading infection – urgent referral']),
+  X('io','Intra-oral findings',{area:true}),
+  S('ttp','TTP',['Negative','Positive']),
+  S('mob','Mobility',['None','Grade I','Grade II','Grade III']),
+  S('sens','Sensibility (cold)',['Positive, normal','Exaggerated','Lingering','Negative','Not tested']),
+  M('other','Other',['Sinus present','Localised swelling','Deep pocket','Crack visible','Bite test positive'])]},
+ {t:'Radiographs',f:RAD},
+ {t:'Diagnosis',f:[...BES_DX,X('dxn','Diagnosis notes')]},
+ {t:'Treatment',f:[
+  M('tx','Treatment today',['Pulp extirpation','Pulpotomy','Temporary dressing','Extraction','Incision and drainage','Socket irrigation and dressing','Occlusal adjustment','Advice only']),
+  ...AC(pcTx('Extraction','Incision and drainage'),emergRisk),
+  ...MRONJ(pcTx('Extraction')),
+  ...LA().map(f=>({...f,when:(w=>s=>pcLA(s)&&(!w||w(s)))(f.when)})),
+  M('iso','Isolation',['Rubber dam','Cotton wool rolls','HVS'],{when:pcTx('Pulp extirpation','Pulpotomy'),def:['Rubber dam','HVS']}),
+  X('pcan','Canals extirpated',{when:pcTx('Pulp extirpation'),short:true,ph:'e.g. MB, DB, P'}),
+  S('irr','Irrigant',['Sodium hypochlorite','Chlorhexidine','Saline'],{when:pcTx('Pulp extirpation','Pulpotomy')}),
+  S('haem','Pulpal bleeding',['Controlled','Not controlled – further pulp removed'],{when:pcTx('Pulpotomy')}),
+  S('pmed','Medicament',['Non-setting calcium hydroxide','Steroid–antibiotic paste','Calcium silicate cement','None'],{when:pcTx('Pulp extirpation','Pulpotomy')}),
+  S('temp','Temporary seal',['Premixed temporary filling','Reinforced zinc oxide–eugenol','Glass ionomer','Premixed temporary + glass ionomer'],{when:pcTx('Pulp extirpation','Pulpotomy','Temporary dressing'),shl:'dress'}),
+  S('xtech','Extraction technique',['Forceps','Elevators and forceps','Surgical, flap raised'],{when:pcTx('Extraction')}),
+  S('xcomp','Tooth removed',['Complete, roots checked','Root fragment retained – patient informed'],{when:pcTx('Extraction')}),
+  M('xhaem','Haemostasis',['Pressure with gauze','Haemostatic agent placed','Sutured'],{when:pcTx('Extraction'),def:['Pressure with gauze']}),
+  S('idd','Drainage',['Pus drained','No pus obtained'],{when:pcTx('Incision and drainage')}),
+  S('abx','Antibiotics',['Not indicated','Prescribed – spreading infection / systemic signs']),
+  X('rx','Prescription',{when:s=>s.abx&&s.abx!=='Not indicated',ph:'drug, dose, frequency, duration'})]},
+ {t:'Advice & follow-up',f:[
+  M('adv','Advice',['Numbness advice','Analgesia advice',...PC_DRESS,...PC_SOCKET,'When to get in touch','Antibiotic instructions','Return if swelling increases or difficulty swallowing/breathing','Seek urgent care out of hours (NHS 24 / 111)'],{def:['Analgesia advice'],
+    optRel:(s,f)=>f.options.filter(o=>!(PC_SOCKET.includes(o)&&!has(s,'tx','Extraction'))&&!(PC_DRESS.includes(o)&&!pcTx('Pulp extirpation','Pulpotomy','Temporary dressing')(s))&&!(o==='Antibiotic instructions'&&!/Prescribed/.test(s.abx||''))&&!(o==='Numbness advice'&&!(pcLA(s)&&LAon(s))))}),
+  S('disp','Follow-up',['Definitive treatment booked','Review appointment booked','Advised to see their own dentist','Referred','No follow-up needed']),
+  X('revi','Review',{when:s=>s.disp==='Review appointment booked',short:true,ph:'e.g. 1 week'}),
+  M('onward','Referred to',['Oral surgery','Endodontics','Hospital (urgent, spreading infection)','Oral medicine','Special care dentistry'],{when:s=>s.disp==='Referred'}),
+  X('next','Next visit',{ph:'e.g. RCT UL6, visit 1 of 2'})]}
+]});
 
 // ---------- periodontal diagnosis (BSP implementation of the 2017 classification) ----------
 const PERIO={t:'Periodontal diagnosis',f:[
@@ -2038,6 +2112,11 @@ dMore('obt',[
     I('Other teeth','Other teeth can be affected, so review radiographs are advised.')]),
   ...OUTCOME]};}
 
+// --- Practice urgent care: the Unscheduled care discussion, worded for a practice
+DISC.pcare={after:'Diagnosis',f:DISC.emerg.f.map(f=>f.type!=='disc'?f:{...f,items:f.items.filter(it=>it.k!=='Emergency care only')})};
+dItems('pcare','dexpect',[
+  I('Urgent care only','Explained that today’s appointment was for urgent care, and definitive treatment needs arranging.'),
+  I('Definitive treatment booked','Definitive treatment options discussed and the next appointment booked.')]);
 // --- every template: understanding and questions
 Object.keys(DISC).forEach(tid=>dMore(tid,[D('dund','Understanding and questions',[
   I('Chance to ask questions','Patient given the opportunity to ask questions, and these were answered.',{sug:()=>true}),
@@ -2191,6 +2270,7 @@ T.forEach(t=>t.sections.forEach(sec=>sec.f.forEach(f=>{if(f.type==='multi'&&SENT
   left:I('Left well','Patient left the clinic well.')};
  const END=(...k)=>[D('dend','End of visit',k.map(x=>E[x]))];
  endMore('emerg','Treatment',END('tol','comp','rel','contact','left'),'fu');
+ endMore('pcare','Treatment',END('tol','comp','rel','contact','left'));
  endMore('treat','Post-op',END('nextv','contact','left'));
  endMore('direct','Finish',END('tol','comp','mirror','bite','contact','left'));
  endMore('build','Finish',END('tol','comp','mirror','bite','nextv','contact','left'));
@@ -2227,7 +2307,7 @@ const PLAN={t:'Outcome & plan',f:[
   M('onward','Referred to',['Oral surgery','OMFS','Orthodontics','Paediatric dentistry','Periodontics','Prosthodontics','Endodontics','Oral medicine','Special care dentistry','Restorative consultant','Dental hygienist / therapist'],{when:s=>s.disp==='Onward referral'}),
   M('letter','Letters',['Letter to referring GDP','Copy to patient','Letter to GMP','Clinic letter dictated'])]};
 const SAFETY_BEFORE={treat:'Anaesthesia & isolation',direct:'Anaesthesia & isolation',indirect:'Anaesthesia & isolation',endo:'Anaesthesia & isolation',post:'Anaesthesia & isolation',xla:'Procedure',implant:'Impressions'};
-T.forEach(t=>{if(t.letter)return;
+T.forEach(t=>{if(t.letter||t.practice)return;
   t.sections.forEach(sec=>{sec.f=sec.f.filter(f=>f.id!=='recall'&&f.id!=='co')});
   const first=t.sections[0];if(t.rad){first.f=[PATIENT[0],...first.f];t.sections.push({t:PLAN.t,f:PLAN.f});return}
   first.f=[...PATIENT,...(t.id==='exam'||t.id==='emerg'?REFERRAL.slice(0,t.id==='exam'?3:1):[]),...first.f];
@@ -2271,7 +2351,7 @@ function applyLayout(){T.forEach(t=>{const L=(CUSTOM[t.id]||{}).__layout||{};t.s
   const fs=lyFields(t,sec,L);fs.forEach(f=>{if(f._l0===undefined)f._l0=f.label;f.label=(L.labels||{})[f.id]||f._l0});
   sec.f=fs.filter(f=>!(L.hidden||[]).includes(f.id))})})}
 // My lists: one list feeds the same field in every template (a template's own chip edits still win for that template)
-const SHL=[{k:'la',name:'Local anaesthetic',m:f=>f.id==='la'},{k:'dress',name:'Temporary dressing',m:f=>f.id==='temp'&&f._o.includes('Cavit')},{k:'liner',name:'Liner / base',m:f=>f.id==='liner'},
+const SHL=[{k:'la',name:'Local anaesthetic',m:f=>f.id==='la'},{k:'dress',name:'Temporary dressing',m:f=>f.id==='temp'&&(f._o.includes('Cavit')||f.shl==='dress')},{k:'liner',name:'Liner / base',m:f=>f.id==='liner'},
   {k:'tcrown',name:'Temporary crown or bridge',m:f=>f.id==='temp'&&f._o.includes('Protemp')},{k:'tcem',name:'Temporary cement',m:f=>f.id==='tcem'},{k:'cem',name:'Cement',m:f=>f.id==='cem'}];
 const MLNAMES=[{k:'nurses',name:'Nurses',where:'Offered in the Nurse box above the patients, in every template.'},{k:'labs',name:'Labs',where:'Offered in the Lab box in Indirect (prep / fit) and Dentures.'}];
 const MLLOCK=['None','Not needed'],MLKEY='notileLists_v1';
@@ -2318,7 +2398,7 @@ function loadDrafts(){try{localStorage.removeItem('chairsideDrafts_v1');const d=
   pseq=Math.max(...PTS.map(p=>p.n||0));const i=PTS.findIndex(p=>p.id===d.active);usePatient(i<0?0:i);return true}catch(e){return false}}
 function isBlank(p){return T.every(t=>JSON.stringify(p.state[t.id])===JSON.stringify(defaults(t)))&&!p.label.trim()&&!(p.chart&&!p.chart.empty)&&!(p.gc&&p.gc.length)}
 function saveDraft(){clearTimeout(dTimer);dTimer=setTimeout(()=>{PTS[AP].cur=cur.id;try{
-  const keep=PTS.filter(p=>!isBlank(p)||p===PTS[AP]).map(p=>{const ch={};T.forEach(t=>{if(JSON.stringify(p.state[t.id])!==JSON.stringify(defaults(t)))ch[t.id]=p.state[t.id]});return {id:p.id,label:p.label,t:p.t,cur:p.cur,copied:p.copied,n:p.n,state:ch,chart:p.chart&&!p.chart.empty?p.chart:undefined,gc:p.gc&&p.gc.length?p.gc:undefined}});
+  const keep=PTS.filter(p=>!isBlank(p)||p===PTS[AP]).map(p=>{const ch={};T.forEach(t=>{if(JSON.stringify(p.state[t.id])!==JSON.stringify(defaults(t)))ch[t.id]=p.state[t.id]});return {id:p.id,label:p.label,t:p.t,cur:p.cur,copied:p.copied,n:p.n,state:ch,chart:p.chart&&!p.chart.empty?p.chart:undefined,gc:p.gc&&p.gc.length?p.gc:undefined,mix:Array.isArray(p.mix)&&p.mix.length>1?p.mix:undefined}});
   if(keep.length===1&&!Object.keys(keep[0].state).length&&!keep[0].label.trim()&&!keep[0].chart&&!keep[0].gc)localStorage.removeItem(DKEY);
   else localStorage.setItem(DKEY,JSON.stringify({active:PTS[AP].id,pts:keep}))}catch(e){}draftMsg()},400)}
 function draftMsg(){const el=document.getElementById('draftmsg');if(!el)return;
@@ -2327,7 +2407,7 @@ function draftMsg(){const el=document.getElementById('draftmsg');if(!el)return;
   const first=Math.min(...saved.map(p=>p.t)),left=Math.max(0,DTTL-(Date.now()-first)),h=Math.floor(left/3600000),m=Math.floor(left%3600000/60000);
   el.textContent=`${saved.length} patient${saved.length>1?'s':''} saved on this device · first clears in ${h?h+' h ':''}${m} min.`}
 function renderPBar(){
-  $('plist').innerHTML=PTS.map((p,i)=>`<button type="button" class="pt" data-pt="${i}" aria-pressed="${i===AP}"><span class="ptn">${esc(pLabel(p))}</span><span class="pts">${esc((T.find(t=>t.id===p.cur)||T[0]).name)}${p.copied?' · copied ✓':''}</span></button>`).join('');
+  $('plist').innerHTML=PTS.map((p,i)=>`<button type="button" class="pt" data-pt="${i}" aria-pressed="${i===AP}"><span class="ptn">${esc(pLabel(p))}</span><span class="pts">${esc(pSub(p))}${p.copied?' · copied ✓':''}</span></button>`).join('');
 }
 function switchPatient(i){PTS[AP].cur=cur.id;usePatient(i);renderPBar();renderTabs();renderForm();window.scrollTo({top:0})}
 function markEdited(){if(PTS[AP]&&PTS[AP].copied){PTS[AP].copied=false;renderPBar()}}
@@ -2336,9 +2416,11 @@ const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 // ---------- render ----------
 function renderTabs(){
-  const groups=[...new Set(T.map(t=>t.g))];
+  let groups=[...new Set(T.map(t=>t.g))];
   if(!groups.includes('My templates'))groups.push('My templates');
-  $('tabs').innerHTML=groups.map(g=>`<div class="tgrp"><span class="glbl">${g}</span>${T.filter(t=>t.g===g).map(t=>`<button class="tab" role="tab" type="button" id="tab-${t.id}" aria-selected="${t===cur}" data-t="${t.id}">${t.user?esc(t.name):t.name}</button>`).join('')}${g==='My templates'?'<button class="tab addt" type="button" id="utNew">+ New template</button>':''}</div>`).join('');
+  const shown=g=>g==='My templates'||T.some(t=>t.g===g&&inMode(t));groups=[...groups.filter(shown),...groups.filter(g=>!shown(g))];
+  const vis=mixIds()||[];
+  $('tabs').innerHTML=groups.map(g=>`<div class="tgrp"${g!=='My templates'&&!T.some(t=>t.g===g&&inMode(t))?' hidden':''}><span class="glbl">${g}</span>${T.filter(t=>t.g===g).map(t=>`<button class="tab${vis.includes(t.id)?' inv':''}" role="tab" type="button" id="tab-${t.id}" aria-selected="${t===cur}" data-t="${t.id}"${inMode(t)?'':' hidden'}${vis.includes(t.id)&&t!==cur?' title="Part of this visit"':''}>${t.user?esc(t.name):t.name}</button>`).join('')}${g==='My templates'?'<button class="tab addt" type="button" id="utNew">+ New template</button>':''}</div>`).join('');
   const ue=document.getElementById('utEdit');if(ue)ue.hidden=!cur.user;
 }
 function renderForm(){
@@ -2408,8 +2490,8 @@ function sync(){
         el.querySelector('.sgh').textContent=sg.length?(f.sugWhy?f.sugWhy(s):`★ suggested for ${(s.tooth||[]).join(', ')}`):''}});
     const card=document.querySelector(`[data-sec="${i}"]`); if(card) card.hidden=!any;
   });
-  const ed=typeof s.__ed==='string',note=ed?s.__ed:build(),out=$('out');if(out.value!==note&&document.activeElement!==out){const was=out.value;out.value=note;if(was&&!ed){out.classList.remove('flash');void out.offsetWidth;out.classList.add('flash')}}$('edbar').hidden=!ed;fitOut();fillSecs();updateSetLink();saveDraft();
-  const n=note.split('\n').filter(l=>l.trim()).length; $('mcount').textContent=`${cur.name} · ${n} lines`;
+  const es=edS(),ed=typeof es.__ed==='string',note=ed?es.__ed:build(),out=$('out');if(out.value!==note&&document.activeElement!==out){const was=out.value;out.value=note;if(was&&!ed){out.classList.remove('flash');void out.offsetWidth;out.classList.add('flash')}}$('edbar').hidden=!ed;fitOut();fillSecs();updateSetLink();saveDraft();
+  const n=note.split('\n').filter(l=>l.trim()).length; $('mcount').textContent=`${noteName()} · ${n} lines`;
 }
 const MAFS=['20','25','30','35','40','45','50','55','60','70','80'];
 const SYSCLS={'ProTaper Gold':'sgold','WaveOne Gold':'sgold','Reciproc':'sgrey','Reciproc Blue':'rb'};
@@ -2454,25 +2536,52 @@ function val0(f,s){
   const t=(v||'').toString().trim();
   return t&&f.fmt?f.fmt(t):t;
 }
-function build(){
-  const s=state[cur.id];
-  if(cur.letter)return cur.letter(s);
-  const d=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
-  const out=[`${cur.name.toUpperCase()} — ${d}`];
-  if(CL.clinic)out.push(`Clinic: ${CL.clinic}`);
-  if((CL.nurse||'').trim())out.push(`Nurse: ${CL.nurse.trim()}`);
-  out.push('');
-  cur.sections.forEach(sec=>{
-    const lines=sec.f.filter(f=>(!f.when||f.when(s))&&(!f.noNote||other(f,s))).map(f=>{const v=f.type==='info'?f.note(s):f.noNote?other(f,s):val(f,s);return v?(f.raw?v:f.sentence?`${f.nl||f.label} ${v}`:(f.list||f.sent||['disc','wl','ff','implants','bridges','tfind','tmap','obtq','cbr','cc','tgrid'].includes(f.type))?`${f.label}:\n${v}`:`${f.label}: ${v}`):''}).filter(Boolean);
-    if(lines.length&&!(Array.isArray(s.__off)&&s.__off.includes(sec.t))){out.push(sec.t.toUpperCase(),...lines,'')}
-  });
+// each section's lines for one template: [{t:title, e:[{lab, txt, list}]}]
+const LISTTYPES=['disc','wl','ff','implants','bridges','tfind','tmap','obtq','cbr','cc','tgrid'];
+function secLines(t,s){const off=Array.isArray(s.__off)?s.__off:[];
+  return t.sections.filter(sec=>!off.includes(sec.t)).map(sec=>({t:sec.t,e:sec.f.filter(f=>(!f.when||f.when(s))&&(!f.noNote||other(f,s))).map(f=>{
+    const v=f.type==='info'?f.note(s):f.noNote?other(f,s):val(f,s);if(!v)return null;
+    const list=!f.raw&&!f.sentence&&!!(f.list||f.sent||LISTTYPES.includes(f.type));
+    return {lab:String(f.label||''),list,txt:f.raw?v:f.sentence?`${f.nl||f.label} ${v}`:list?`${f.label}:\n${v}`:`${f.label}: ${v}`}}).filter(Boolean)})).filter(x=>x.e.length)}
+function noteHead(title){const d=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+  const out=[`${title} — ${d}`];if(CL.clinic&&MODE!=='practice')out.push(`Clinic: ${CL.clinic}`);if((CL.nurse||'').trim())out.push(`Nurse: ${CL.nurse.trim()}`);out.push('');return out}
+function noteFoot(out){
   const chl=chartNoteLines();if(chl.length)out.push('DENTAL CHARTING',...chl,'');
   const gcl=gcNoteLines();if(gcl.length)out.push('ASSESSMENTS (FROM GUIDE CARD)',...gcl,'');
   const sig=[CL.name,CL.grade].filter(Boolean).join(', ')+(CL.gdc?` (GDC ${CL.gdc})`:'');
   if(sig.trim())out.push(sig);
-  if(supName())out.push(`Supervisor: ${supName()}`);
-  return out.join('\n').trim();
+  if(supName()&&MODE!=='practice')out.push(`Supervisor: ${supName()}`);
+  return out.join('\n').trim()}
+function build(){
+  const m=mixOf();if(m)return buildMix(m);
+  const s=state[cur.id];
+  if(cur.letter)return cur.letter(s);
+  const out=noteHead(cur.name.toUpperCase());
+  secLines(cur,s).forEach(x=>out.push(x.t.toUpperCase(),...x.e.map(e=>e.txt),''));
+  return noteFoot(out);
 }
+// one note for a visit with more than one procedure: shared details, the discussion and the plan written once
+function buildMix(m){
+  const parts=m.map(t=>{const c=cur;cur=t;try{return {t,secs:secLines(t,state[t.id])}}finally{cur=c}});
+  const out=noteHead(m.map(t=>t.name.toUpperCase()).join(' + '));
+  const push=(h,L)=>{if(L.length)out.push(h.toUpperCase(),...L,'')};
+  const merged=tt=>mergeE(parts.flatMap(p=>p.secs.filter(x=>x.t===tt).flatMap(x=>x.e.map(e=>({...e,p:p.t.name})))));
+  [...new Set(parts.flatMap(p=>p.secs.map(x=>x.t)).filter(t=>MIX_PRE.includes(t)))].forEach(tt=>push(tt,merged(tt)));
+  push(MIX_DISC,merged(MIX_DISC));
+  const seen=new Set();
+  parts.forEach(p=>p.secs.filter(x=>!MIX_SHARED.includes(x.t)).forEach(x=>push(`${p.t.name} - ${x.t}`,x.e.filter(e=>{const k=x.t+'\u0001'+e.txt;if(seen.has(k))return false;seen.add(k);return true}).map(e=>e.txt))));
+  MIX_END.forEach(tt=>push(tt,merged(tt)));
+  return noteFoot(out);
+}
+// merge one section's lines from several procedures: lists are joined without repeats; the same answer is written once;
+// different answers to the same question are each labelled with their procedure
+function mergeE(list){const rows=[],heads=new Map(),labs={};
+  list.forEach(e=>{if(e.list){const [h,...it]=e.txt.split('\n');let g=heads.get(h);if(!g){g={h,it:[]};heads.set(h,g);rows.push(g)}it.forEach(x=>{if(!g.it.includes(x))g.it.push(x)});return}
+    const L=labs[e.lab]||(labs[e.lab]=new Map());if(!L.has(e.txt))L.set(e.txt,e.p);rows.push({e})});
+  const seen=new Set();
+  return rows.map(r=>{if(r.h)return [r.h,...r.it].join('\n');const e=r.e;if(seen.has(e.txt))return null;seen.add(e.txt);
+    const L=labs[e.lab];if(!e.lab||L.size<2||new Set(L.values()).size<2)return e.txt;
+    return e.txt.startsWith(e.lab+': ')?`${e.lab} (${e.p}): ${e.txt.slice(e.lab.length+2)}`:`${e.txt} (${e.p})`}).filter(Boolean)}
 
 // ---------- radiograph findings by tooth ----------
 const TF_CAR=['No caries','Enamel','Dentine, outer third','Dentine, middle third','Dentine, inner third','Secondary caries'];
@@ -2694,11 +2803,11 @@ $('form').addEventListener('input',e=>{
   sync();
 });
 function fitOut(){const o=$('out');if(matchMedia('(max-width:880px)').matches){o.style.height='auto';o.style.height=o.scrollHeight+'px'}else o.style.height=''}
-$('out').addEventListener('input',e=>{const s=state[cur.id];s.__ed=e.target.value;markEdited();$('edbar').hidden=false;fitOut();
-  const n=e.target.value.split('\n').filter(l=>l.trim()).length;$('mcount').textContent=`${cur.name} · ${n} lines`;saveDraft()});
-$('regen').addEventListener('click',()=>{delete state[cur.id].__ed;sync();toast('Note rebuilt from the form')});
+$('out').addEventListener('input',e=>{const s=edS();s.__ed=e.target.value;markEdited();$('edbar').hidden=false;fitOut();
+  const n=e.target.value.split('\n').filter(l=>l.trim()).length;$('mcount').textContent=`${noteName()} · ${n} lines`;saveDraft()});
+$('regen').addEventListener('click',()=>{delete edS().__ed;sync();toast('Note rebuilt from the form')});
 addEventListener('resize',fitOut);
-$('reset').addEventListener('click',()=>{state[cur.id]=defaults(cur);renderForm();toast('Template reset')});
+$('reset').addEventListener('click',()=>{state[cur.id]=defaults(cur);renderForm();toast(mixOf()?`${cur.name} reset`:'Template reset')});
 let clearArmed=false;
 $('clearDrafts').addEventListener('click',e=>{const b=e.currentTarget;
   if(!clearArmed){clearArmed=true;b.textContent='Tap again to clear every patient';setTimeout(()=>{clearArmed=false;b.textContent='Clear all patients'},3000);return}
@@ -2715,24 +2824,30 @@ setInterval(draftMsg,60000);
 let GAPON=null;
 const gapAns=(f,s)=>{const v=s[f.id];if(f.type==='teeth')return Array.isArray(v)&&v.length>0;return !!(v&&String(v).trim())||!!other(f,s)};
 const gapLbl=f=>String(f.label||'').replace(/<[^>]*>/g,'').trim();
-function gapList(){const s=state[cur.id];if(cur.letter||typeof s.__ed==='string')return [];const off=Array.isArray(s.__off)?s.__off:[];
-  return cur.sections.filter(sec=>!off.includes(sec.t)).flatMap(sec=>sec.f.filter(f=>(f.type==='single'||f.type==='teeth')&&gapLbl(f)&&!f.noNote&&!(f.options&&!f.options.length)&&(!f.when||f.when(s))&&!gapAns(f,s)).map(f=>({f,sec:sec.t})))}
+function gapFor(t){const s=state[t.id];if(t.letter)return [];const off=Array.isArray(s.__off)?s.__off:[];const c=cur;cur=t;
+  try{return t.sections.filter(sec=>!off.includes(sec.t)).flatMap(sec=>sec.f.filter(f=>(f.type==='single'||f.type==='teeth')&&gapLbl(f)&&!f.noNote&&!(f.options&&!f.options.length)&&(!f.when||f.when(s))&&!gapAns(f,s)).map(f=>({f,sec:sec.t,t})))}finally{cur=c}}
+// in a visit, a shared question (pre-op, discussion, plan) answered in one procedure counts for all of them
+function gapList(){if(cur.letter||typeof edS().__ed==='string')return [];const m=mixOf();if(!m)return gapFor(cur);
+  return m.flatMap(gapFor).filter(g=>!(MIX_SHARED.includes(g.sec)&&m.some(o=>o!==g.t&&allF(o).some(f=>f.id===g.f.id&&(!f.when||f.when(state[o.id]))&&gapAns(f,state[o.id])))))}
 function gapPaint(){document.querySelectorAll('#form .field.gap').forEach(e=>e.classList.remove('gap'));
-  if(GAPON&&(GAPON.t!==cur.id||GAPON.p!==AP))GAPON=null;const bar=$('gapbar');if(!GAPON){bar.hidden=true;return}
+  if(GAPON&&(GAPON.t!==visitKey()||GAPON.p!==AP))GAPON=null;const bar=$('gapbar');if(!GAPON){bar.hidden=true;return}
   const g=gapList();if(!g.length){GAPON=null;bar.hidden=true;toast('Everything answered. Ready to copy');return}
-  g.forEach(({f})=>{const el=document.querySelector(`#form [data-field="${CSS.escape(f.id)}"]`);if(el)el.classList.add('gap')});
-  const dup=l=>g.filter(x=>gapLbl(x.f)===l).length>1;
-  $('gapn').textContent=`${g.length} not answered`;$('gaplist').innerHTML=g.map(({f,sec})=>`<button type="button" class="chip" data-gap="${esc(f.id)}">${esc(gapLbl(f))}${dup(gapLbl(f))?` <small>(${esc(sec)})</small>`:''}</button>`).join('');bar.hidden=false}
+  g.forEach(({f,t})=>{if(t!==cur)return;const el=document.querySelector(`#form [data-field="${CSS.escape(f.id)}"]`);if(el)el.classList.add('gap')});
+  const mx=!!mixOf(),dup=(l,t)=>g.filter(x=>gapLbl(x.f)===l&&x.t===t).length>1;
+  $('gapn').textContent=`${g.length} not answered`;$('gaplist').innerHTML=g.map(({f,sec,t})=>{const tag=[mx?t.name:'',dup(gapLbl(f),t)?sec:''].filter(Boolean).join(' · ');
+    return `<button type="button" class="chip" data-gap="${esc(f.id)}" data-gapt="${esc(t.id)}">${esc(gapLbl(f))}${tag?` <small>(${esc(tag)})</small>`:''}</button>`}).join('');bar.hidden=false}
 {const sy=sync;sync=function(){sy();if(GAPON)gapPaint()}}
-$('gaplist').addEventListener('click',e=>{const b=e.target.closest('[data-gap]');if(!b)return;const el=document.querySelector(`#form [data-field="${CSS.escape(b.dataset.gap)}"]`);if(!el)return;
+$('gaplist').addEventListener('click',e=>{const b=e.target.closest('[data-gap]');if(!b)return;
+  if(b.dataset.gapt&&b.dataset.gapt!==cur.id){const t=T.find(x=>x.id===b.dataset.gapt);if(t){cur=t;PTS[AP].cur=t.id;renderPBar();renderTabs();renderForm()}}
+  const el=document.querySelector(`#form [data-field="${CSS.escape(b.dataset.gap)}"]`);if(!el)return;
   el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.remove('gapflash');void el.offsetWidth;el.classList.add('gapflash');const fo=el.querySelector('button,input,select,textarea');if(fo)fo.focus({preventScroll:true})});
 $('gapCopy').addEventListener('click',()=>copy(true));
 $('gapOff').addEventListener('click',()=>{ML.gapOff=true;saveML();GAPON=null;gapPaint();copy(true);toast('Copied. Turn the check back on in My lists',3000)});
 function copy(force){
-  if(force!==true&&!ML.gapOff){const g=gapList();if(g.length){GAPON={t:cur.id,p:AP};gapPaint();$('gapbar').scrollIntoView({block:'nearest',behavior:'smooth'});toast(`${g.length} not answered. Copy anyway, or tap one to fill it in`,3000);return}}
+  if(force!==true&&!ML.gapOff){const g=gapList();if(g.length){GAPON={t:visitKey(),p:AP};gapPaint();$('gapbar').scrollIntoView({block:'nearest',behavior:'smooth'});toast(`${g.length} not answered. Copy anyway, or tap one to fill it in`,3000);return}}
   if(GAPON){GAPON=null;gapPaint()}copyNote()}
 function copyNote(){
-  const s=state[cur.id],text=typeof s.__ed==='string'?s.__ed:build();
+  const s=edS(),text=typeof s.__ed==='string'?s.__ed:build();
   const fallback=()=>{const o=$('out');o.focus();o.select();toast('Selected – copy with your device')};
   const done=()=>{PTS[AP].copied=true;renderPBar();saveDraft()};
   const plainOnly=msg=>{try{navigator.clipboard.writeText(text).then(()=>{done();toast(msg||'Copied to clipboard');copied()},fallback)}catch(e){fallback()}};
@@ -2746,6 +2861,53 @@ function copyNote(){
     .catch(()=>plainOnly('Note copied. This view blocked the chart image, so use Copy image only'));
 }
 $('copy').addEventListener('click',copy);$('copy2').addEventListener('click',copy);
+// ---------- Hospital or Practice setting (remembered on this device) ----------
+const MODEKEY='notileMode';let MODE='hospital';try{if(localStorage.getItem(MODEKEY)==='practice')MODE='practice'}catch(e){}
+function inMode(t){return !!t.user||(MODE==='practice')===!!t.practice}
+function modeFirst(){return T.find(t=>inMode(t)&&!t.user&&!t.letter)||T[0]}
+function paintMode(){document.documentElement.dataset.setting=MODE;$('modeSel').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===MODE))}
+function setMode(m){if(m===MODE)return;MODE=m;try{localStorage.setItem(MODEKEY,m)}catch(e){}paintMode();
+  if(!inMode(cur)){const mi=mixIds(),t=(mi&&mi.map(id=>T.find(x=>x.id===id)).find(inMode))||modeFirst();cur=t;PTS[AP].cur=t.id}
+  renderPBar();renderTabs();renderForm();window.scrollTo({top:0});toast(m==='practice'?'Practice: urgent care, without hospital fields':'Hospital templates')}
+function modeInit(){paintMode();if(!inMode(cur)){cur=modeFirst();PTS[AP].cur=cur.id}}
+$('modeSel').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)});
+
+// ---------- this visit: more than one procedure for a patient, written as one note ----------
+// Each procedure keeps its own form. Pre-op / history, the Discussion and the plan are merged and written once;
+// each procedure's own sections follow under its name, without repeating lines already written.
+const MIX_PRE=['Pre-op','Visit','History','History of injury','Patient presentation'],MIX_DISC='Discussion',MIX_END=['Outcome & plan','Advice & follow-up'];
+const MIX_SHARED=[...MIX_PRE,MIX_DISC,...MIX_END];
+function mixIds(){const p=PTS[AP],m=p&&Array.isArray(p.mix)?p.mix.filter((id,i,a)=>a.indexOf(id)===i&&T.some(t=>t.id===id&&!t.letter)):[];return m.length>1?m:null}
+function mixOf(){const m=mixIds();return m&&m.includes(cur.id)?m.map(id=>T.find(t=>t.id===id)):null}
+function edS(){const m=mixOf();return m?state[m[0].id]:state[cur.id]}
+function visitKey(){const m=mixOf();return m?m.map(t=>t.id).join('|'):cur.id}
+function noteName(){const m=mixOf();return m?m.map(t=>t.name).join(' + '):cur.name}
+function pSub(p){const m=Array.isArray(p.mix)?p.mix.map(id=>T.find(t=>t.id===id)).filter(t=>t&&!t.letter):[];return m.length>1?m.map(t=>t.name).join(' + '):(T.find(t=>t.id===p.cur)||T[0]).name}
+function renderVisit(){const el=$('visit');if(!el)return;if(cur.letter){el.hidden=true;return}el.hidden=false;
+  const m=mixIds(),add='<button type="button" class="vadd" id="vadd">+ Add procedure</button>';
+  if(!m){el.innerHTML=`<span class="lbl">This visit</span><span class="vone">${esc(cur.name)}</span>${add}<span class="vhint">Did more than one thing today? Add it, and the note combines them.</span>`;return}
+  el.innerHTML=`<span class="lbl">This visit</span><div class="vlist">${m.map((id,i)=>{const t=T.find(x=>x.id===id);return `<span class="vp" aria-current="${id===cur.id}"><button type="button" class="vgo" data-vgo="${id}">${i+1}. ${esc(t.name)}</button><button type="button" class="vrm" data-vrm="${id}" aria-label="Take ${esc(t.name)} out of this visit" title="Take out of this visit">✕</button></span>`}).join('')}${add}</div>`
+    +(m.includes(cur.id)?'<span class="vhint">One note: pre-op details, the discussion and the plan are written once; each procedure follows under its name.</span>'
+      :`<span class="vhint warn">${esc(cur.name)} isn't part of this visit, so the note shows it on its own. <button type="button" class="linkbtn" data-vaddcur>Add it to the visit</button></span>`)}
+{const rt=renderTabs;renderTabs=function(){rt();renderVisit()}}
+function mixSet(list,toId){const p=PTS[AP],old=mixIds()||[];let had=false;
+  [...old,cur.id,...(list||[])].forEach(id=>{const st=state[id];if(st&&typeof st.__ed==='string'){had=true;delete st.__ed}});
+  if(list&&list.length>1)p.mix=list;else delete p.mix;
+  if(toId){const t=T.find(x=>x.id===toId);if(t){cur=t;p.cur=t.id}}
+  GAPON=null;markEdited();renderPBar();renderTabs();renderForm();saveDraft();
+  if(had)toast('Your hand edits were cleared: the note was rebuilt for this visit',2800);return had}
+function vAdd(){const m=mixIds(),base=m||[cur.id],opts=T.filter(t=>!t.letter&&inMode(t)&&!base.includes(t.id));
+  if(!opts.length){toast('Every template is already in this visit');return}
+  openPick('Add to this visit','Pick what else you did. It gets its own form; the note combines them.',opts.map(t=>t.name),[],v=>{$('pickClear').textContent='Remove';
+    const t=v&&v.length&&opts.find(x=>x.name===v[0]);if(!t)return;if(!mixSet([...base,t.id],t.id))toast(`${t.name} added. Fill it in below`)},true);
+  $('pickClear').textContent='Cancel'}
+$('visit').addEventListener('click',e=>{
+  const go=e.target.closest('[data-vgo]');if(go){if(go.dataset.vgo!==cur.id){cur=T.find(t=>t.id===go.dataset.vgo)||cur;PTS[AP].cur=cur.id;renderPBar();renderTabs();renderForm()}return}
+  const rm=e.target.closest('[data-vrm]');if(rm){const id=rm.dataset.vrm,t=T.find(x=>x.id===id),m=(mixIds()||[]).filter(x=>x!==id);
+    if(!mixSet(m,cur.id===id?m[0]:null))toast(`${t?t.name:'Procedure'} taken out of this visit`);return}
+  if(e.target.closest('[data-vaddcur]')){const m=mixIds()||[];if(!mixSet([...m,cur.id]))toast(`${cur.name} added to this visit`);return}
+  if(e.target.closest('#vadd'))vAdd()});
+
 // ---------- My lists dialog ----------
 let mlWork=null,mlKey='la';
 const mlAll=()=>[...SHL,...MLNAMES];
@@ -3123,6 +3285,7 @@ function clSummary(){const a=[CL.name,CL.grade].filter(Boolean).join(', ');$('cl
 document.querySelectorAll('[data-cl]').forEach(el=>{el.value=CL[el.dataset.cl]||'';el.addEventListener('input',()=>{CL[el.dataset.cl]=el.value;saveCL();clSummary();sync()})});
 if(!CL.name)$('clin').open=true;
 clSummary();
+modeInit();
 renderTabs();renderForm();
 </script>
 

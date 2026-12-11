@@ -6,6 +6,19 @@ Open the app: https://notile.co.uk/notile/
 
 Build your own templates with **+ New template**: add sections and fields (short or long text, pick-one or pick-any chips, numbers, tooth chart) or ready-made sets (medical history, consent, local anaesthetic, isolation, radiographs, BPE). Your templates are saved on your device and included in Backup.
 
+## One visit, more than one procedure
+
+**+ Add procedure** in the *This visit* bar adds another template to the same patient's visit (for example a direct restoration and an RBB try-in). Each procedure keeps its own form; tap its name to switch between them. The note becomes one combined note:
+
+- Pre-op / history, the Discussion and Outcome & plan are merged and written once. Lists are joined without repeats. If two procedures give different answers to the same question, each answer is labelled with its procedure.
+- Each procedure's own sections follow under its name (for example *RBB TRY-IN - TRY-IN*), leaving out lines already written.
+- Check before copying covers every procedure in the visit, and a shared question answered in one procedure counts for all.
+- ✕ takes a procedure out of the visit. Adding or removing a procedure rebuilds the note, so hand edits are cleared. The visit is kept with the patient's draft.
+
+## Hospital or Practice
+
+The switch at the top chooses the setting, remembered on the device. **Practice** shows the general practice *Urgent care* template (pain and diagnosis; pulp extirpation, pulpotomy, temporary dressing, extraction or incision and drainage, each asking only its own questions; advice and follow-up) plus your own templates. It leaves out the hospital fields: patient identity checks, referral source, LocSSIPs, waiting lists, and the clinic and supervisor lines. **Hospital** shows the hospital templates as before.
+
 ## Checks, lists and linked fields
 
 - **Check before copying.** Copy note first looks for single-answer fields and tooth pickers that are showing but not answered. It lists them above the note and outlines them in the form: tap one to go to it, or **Copy anyway**. Turn the check off with *Don't check before copying*, and back on in My lists. A note you have edited by hand is not checked.

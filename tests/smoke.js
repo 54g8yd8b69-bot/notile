@@ -2,7 +2,7 @@
 const {page,expect,test,noErrors,run}=require('./harness');
 run({name:'Notile',fn:async()=>{
   await test('every template renders a note',async()=>{const pg=await page('/notile/');
-    const ids=await pg.$$eval('#tabs [data-t]',b=>b.map(x=>x.dataset.t));expect(ids.length>=15,'expected 15+ templates, got '+ids.length);
+    const ids=await pg.$$eval('#tabs [data-t]:not([hidden])',b=>b.map(x=>x.dataset.t));expect(ids.length>=15,'expected 15+ templates, got '+ids.length);
     for(const id of ids){await pg.click(`[data-t="${id}"]`);await pg.waitForTimeout(150);const out=await pg.inputValue('#out');expect(out.trim().length>10,`empty note for ${id}`)}
     await noErrors(pg)});
   await test('no patient identifier boxes',async()=>{const pg=await page('/notile/');
@@ -97,4 +97,33 @@ run({name:'Notile',fn:async()=>{
     expect(await pg.evaluate(()=>!localStorage.getItem('notile:inbox')),'inbox not cleared');
     await pg.waitForTimeout(700);await pg.reload();await pg.waitForTimeout(500);expect(/FROM GUIDE CARD/.test(await pg.inputValue('#out')),'not kept with the patient draft');
     await pg.click('#gcbar [data-gcrm="0"]');await pg.waitForTimeout(200);expect(!/FROM GUIDE CARD/.test(await pg.inputValue('#out')),'remove did not work');await noErrors(pg)});
+  await test('one visit, two procedures: one combined note, gap check across both, kept after reload',async()=>{const pg=await page('/notile/',{permissions:['clipboard-read','clipboard-write']});await pg.click('[data-t="direct"]');await pg.waitForTimeout(150);
+    await pg.click('#vadd');await pg.click('#pickChips [data-pk="RBB try-in"]');await pg.click('#pickDone');await pg.waitForTimeout(250);
+    let out=await pg.inputValue('#out');expect(out.startsWith('DIRECT RESTORATION + RBB TRY-IN'),'combined header missing: '+out.slice(0,60));
+    const count=(t,re)=>(t.match(re)||[]).length;
+    expect(count(out,/^DISCUSSION$/gm)===1,'discussion should be written once');expect(count(out,/^Medical history:/gm)===1,'medical history repeated');expect(count(out,/^OUTCOME & PLAN$/gm)<=1,'plan repeated');
+    expect(/^RBB TRY-IN - TRY-IN$/m.test(out)&&/^DIRECT RESTORATION - ANAESTHESIA & ISOLATION$/m.test(out),'procedure sections not named');
+    await pg.click('[data-f="mh"][data-o="See medical history tab"]');await pg.waitForTimeout(100);out=await pg.inputValue('#out');
+    expect(/Medical history \(Direct restoration\): Reviewed – no changes/.test(out)&&/Medical history \(RBB try-in\): See medical history tab/.test(out),'different answers should name their procedure');
+    await pg.click('#copy');await pg.waitForTimeout(250);const gl=await pg.textContent('#gaplist');expect(/Direct restoration/.test(gl)&&/RBB try-in/.test(gl),'gap check should cover both procedures: '+gl);
+    await pg.click('#gaplist [data-gapt="direct"]');await pg.waitForTimeout(200);expect(await pg.getAttribute('[data-t="direct"]','aria-selected')==='true','gap chip did not switch procedure');
+    await pg.waitForTimeout(600);await pg.reload();await pg.waitForTimeout(600);expect((await pg.inputValue('#out')).startsWith('DIRECT RESTORATION + RBB TRY-IN'),'visit not kept after reload');
+    await pg.fill('#out',(await pg.inputValue('#out'))+'\nhand edit');await pg.click('[data-vrm="rbbtry"]');await pg.waitForTimeout(200);
+    out=await pg.inputValue('#out');expect(out.startsWith('DIRECT RESTORATION —')&&!out.includes('hand edit'),'removing a procedure should go back to one note');
+    expect(!(await pg.locator('.vp').count()),'visit list still shown');await noErrors(pg)});
+  await test('Practice setting: urgent care template, no hospital fields, procedures show their own questions',async()=>{const pg=await page('/notile/');
+    await pg.fill('#cl-clinic','Restorative A+E');await pg.fill('#cl-sup','Dr A Smith');await pg.fill('#cl-name','Test');
+    await pg.click('[data-mode="practice"]');await pg.waitForTimeout(250);
+    const vis=await pg.$$eval('#tabs [data-t]',a=>a.filter(x=>x.offsetParent).map(x=>x.dataset.t));expect(vis.join()==='pcare','practice tabs: '+vis);
+    expect(!(await pg.isVisible('#cl-clinic'))&&!(await pg.isVisible('#cl-sup'))&&await pg.isVisible('#cl-nurse'),'clinic/supervisor boxes should hide');
+    let out=await pg.inputValue('#out');expect(out.startsWith('URGENT CARE'),'not urgent care');expect(!/Clinic:|Supervisor:|CHI|Patient checks|Waiting list/.test(out),'hospital lines in practice note');
+    expect(!(await pg.isVisible('[data-field="la"]')),'LA asked before any treatment');
+    await pg.click('[data-f="tx"][data-o="Pulpotomy"]');await pg.waitForTimeout(100);expect(await pg.isVisible('[data-field="pmed"]')&&await pg.isVisible('[data-field="haem"]')&&await pg.isVisible('[data-field="la"]'),'pulpotomy questions missing');
+    expect(!(await pg.isVisible('[data-field="acd"]')),'anticoagulant asked without extraction');expect(!(await pg.locator('[data-field="adv"] .chip[data-o="No rinsing 24 h"]').isVisible()),'socket advice offered without extraction');
+    await pg.click('[data-f="tx"][data-o="Extraction"]');await pg.waitForTimeout(100);expect(await pg.isVisible('[data-field="acd"]')&&await pg.isVisible('[data-field="xtech"]'),'extraction questions missing');
+    await pg.click('[data-f="pmed"][data-o="Calcium silicate cement"]');await pg.waitForTimeout(100);out=await pg.inputValue('#out');expect(/Medicament: Calcium silicate cement/.test(out),'medicament not in note');
+    await pg.click('[data-mode="hospital"]');await pg.waitForTimeout(200);expect((await pg.$$eval('#tabs [data-t]',a=>a.filter(x=>x.offsetParent).length))>=15,'hospital tabs not back');
+    expect((await pg.inputValue('#out')).includes('Clinic: Restorative A+E'),'clinic line not back in hospital');
+    await pg.click('[data-mode="practice"]');await pg.waitForTimeout(600);await pg.reload();await pg.waitForTimeout(600);
+    expect(await pg.getAttribute('#modeSel [data-mode="practice"]','aria-pressed')==='true'&&(await pg.inputValue('#out')).startsWith('URGENT CARE'),'setting not remembered');await noErrors(pg)});
 }});
