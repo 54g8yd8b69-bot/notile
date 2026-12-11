@@ -293,6 +293,9 @@ input.oth:not(:placeholder-shown){border-style:solid;background:var(--bg)}
 :root{--gapbg:#FFF4DC;--gapln:#E0B65A;--gapink:#3A2A00}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--gapbg:#3A2C10;--gapln:#A8822E;--gapink:#F6E3B8}}
 :root[data-theme="dark"]{--gapbg:#3A2C10;--gapln:#A8822E;--gapink:#F6E3B8}
+.phbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#coText{min-height:200px;font-size:.88rem}
+.colist{margin:8px 0 0;padding-left:20px;font-size:.92rem}
 .gapbar{padding:10px 14px;background:var(--gapbg);border-bottom:1px solid var(--gapln);color:var(--gapink);display:flex;flex-direction:column;gap:8px}
 .gaphead{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:.88rem}
 .gaplist{display:flex;flex-wrap:wrap;gap:6px}
@@ -458,7 +461,7 @@ html[data-setting="practice"] .cbar.hosp{display:none}
   <div class="clinicbar"><div class="field cbar hosp"><label class="lbl" for="cl-clinic">Clinic</label><input type="text" id="cl-clinic" data-cl="clinic" list="cl-clinic-list" autocomplete="off" placeholder="Type your clinic, e.g. Restorative new patients"><datalist id="cl-clinic-list"></datalist></div><div class="field cbar hosp"><label class="lbl" for="cl-sup">Supervisor</label><input type="text" id="cl-sup" data-cl="sup" list="cl-sup-list" autocomplete="off" placeholder="Type a name, e.g. Dr A Smith"><datalist id="cl-sup-list"></datalist></div><div class="field cbar"><label class="lbl" for="cl-nurse">Nurse</label><input type="text" id="cl-nurse" data-cl="nurse" list="cl-nurse-list" autocomplete="off" placeholder="Type or pick a name"><datalist id="cl-nurse-list"></datalist></div></div>
   <datalist id="dl-labs"></datalist>
   <section class="pbar" aria-label="Today's patients">
-    <div class="phead"><span class="lbl">Today's patients</span><button type="button" class="addpt" id="addpt">+ New patient</button></div>
+    <div class="phead"><span class="lbl">Today's patients</span><span class="phbtns"><button type="button" class="btn sm ghost2" id="coOpen">Continue from last visit</button><button type="button" class="addpt" id="addpt">+ New patient</button></span></div>
     <div class="plist" id="plist"></div>
     <div class="pmeta">
       <button type="button" class="delpt" id="delpt">Remove</button>
@@ -526,6 +529,13 @@ html[data-setting="practice"] .cbar.hosp{display:none}
   </details>
   <p class="sub" id="edMsg" role="status"></p>
   <div class="dlgbtns"><button class="btn ghost2" type="button" id="edCancel">Close</button><button class="btn primary" type="button" id="edSave">Save changes</button></div>
+</dialog>
+<dialog id="coDlg" aria-labelledby="coTitle">
+  <h2 id="coTitle">Continue from last visit</h2>
+  <p class="sub">Paste the Notile note from the last visit, as it is in the record. Notile starts a new patient on the next stage and carries over the details that don't change. Works with Endodontics, Indirect (prep / fit) and Dentures notes. Nothing leaves this device; remove any patient names before pasting.</p>
+  <textarea id="coText" aria-label="Last visit's note" placeholder="Paste the last visit's note here"></textarea>
+  <div id="coOut" role="status"></div>
+  <div class="dlgbtns"><button class="btn ghost2" type="button" id="coClose">Close</button><button class="btn primary" type="button" id="coGo">Continue</button></div>
 </dialog>
 <dialog id="mlDlg" aria-labelledby="mlTitle">
   <h2 id="mlTitle">My lists</h2>
@@ -2612,7 +2622,7 @@ function renderCBR(){const el=document.querySelector('[data-field="cbrs"] .cblis
     <div class="brsel"><div class="field"><span class="lbl">Abutment teeth</span><button type="button" class="toothbtn${ab.length?' has':''}" data-cbab="${i}">${ab.length?esc(ab.join(', ')):'Select abutment teeth'}</button></div>
     <div class="field"><span class="lbl">Pontic teeth</span><button type="button" class="toothbtn${po.length?' has':''}" data-cbpo="${i}">${po.length?esc(po.join(', ')):'Select pontic teeth'}</button></div></div>
     <div class="field"><span class="lbl">Design</span><div class="chips">${CB_DES.map(o=>`<button type="button" class="chip" data-cbd="${i}" data-o="${o}" aria-pressed="${b.des===o}">${o}</button>`).join('')}</div></div></div>`}).join('');
-  s.tooth=tsort([...new Set(s.cbrs.flatMap(b=>[...(b.ab||[]),...(b.po||[])]))])}
+  if(/bridge/i.test(s.proc||''))s.tooth=tsort([...new Set(s.cbrs.flatMap(b=>[...(b.ab||[]),...(b.po||[])]))])}
 // ---------- multiple implants and implant bridges ----------
 const TORD=['UR','UL','LR','LL'];
 const tsort=a=>[...a].sort((x,y)=>TORD.indexOf(x.slice(0,2))-TORD.indexOf(y.slice(0,2))||(x[1]==='R'?-1:1)*((+x.slice(2))-(+y.slice(2))));
@@ -2908,6 +2918,51 @@ $('visit').addEventListener('click',e=>{
   if(e.target.closest('[data-vaddcur]')){const m=mixIds()||[];if(!mixSet([...m,cur.id]))toast(`${cur.name} added to this visit`);return}
   if(e.target.closest('#vadd'))vAdd()});
 
+// ---------- continue from last visit: read a pasted Notile note back and start the next stage ----------
+// Only the fields that carry from one visit to the next are read; everything done on the day starts afresh.
+const CARRY={
+  endo:{f:['tooth','dx','pdx','canals','fsys','wl','wlm','ff'],next:(p,s)=>{const dressed=/^Dressed/.test(p.obt||'');
+    if((p.visit==='First stage'||p.visit==='Retreatment')&&dressed){s.visit='Obturation';s.obt='Obturated';return 'Visit set to Obturation, today set to Obturated'}
+    return p.visit?'Last visit was not a dressed first stage, so choose the visit yourself':''}},
+  indirect:{f:['tooth'],next:(p,s)=>{const m={'Crown prep':'Crown fit','Onlay prep':'Onlay fit','Resin bonded bridge prep':'Resin bonded bridge fit'};
+    if(m[p.proc]){s.proc=m[p.proc];return `Procedure set to ${m[p.proc]}`}return p.proc?'Last visit was a fit, so choose the procedure yourself':''}},
+  denture:{f:['arch','kennedy','rpddes','labn'],next:(p,s,t)=>{const f=allF(t).find(x=>x.id==='stage');if(!f||!p.stage)return '';
+    const opts=f.optRel?(f.optRel({...s,arch:p.arch||s.arch},f)||f.options):f.options,i=opts.indexOf(p.stage);
+    if(i<0)return '';const nx=opts[Math.min(i+1,opts.length-1)];s.stage=nx;return `Stage set to ${nx}`}}};
+function coBlocks(text,t){const L=String(text).replace(/\r/g,'').split('\n'),others=T.filter(x=>x!==t).map(x=>x.name.toUpperCase()+' - ');
+  const isHead=l=>l.trim()&&l.trim()===l.trim().toUpperCase()&&!/:/.test(l)&&/[A-Z]/.test(l)&&!/^–/.test(l.trim());let skip=false;
+  return L.filter(l=>{if(isHead(l)){skip=others.some(o=>l.trim().startsWith(o));return false}return !skip})}
+function coRead(lines,f){const lab=String(f.label||'').replace(/<[^>]*>/g,'').trim();if(!lab)return undefined;
+  const i=lines.findIndex(l=>l.startsWith(lab+':'));if(i<0)return undefined;const rest=lines[i].slice(lab.length+1).trim();
+  if(rest)return rest;const out=[];for(let j=i+1;j<lines.length&&/^\s*–\s/.test(lines[j]);j++)out.push(lines[j].trim().replace(/^–\s*/,''));return out}
+function coSplit(v,opts){const tok=String(v).split(', '),got=[];for(let i=0;i<tok.length;i++){let hit=null;
+  for(let k=tok.length;k>i&&!hit;k--){const c=tok.slice(i,k).join(', ');if(opts.includes(c)){hit=c;i=k-1}}if(hit)got.push(hit)}return got}
+function coApply(text){const head=String(text).trim().split('\n')[0]||'',title=head.split(' — ')[0].trim().toUpperCase(),parts=title.split(' + ').map(x=>x.trim());
+  const t=T.find(x=>CARRY[x.id]&&parts.includes(x.name.toUpperCase()));
+  if(!t)return {err:parts[0]&&T.some(x=>parts.includes(x.name.toUpperCase()))?'Continue works with Endodontics, Indirect (prep / fit) and Dentures notes for now.':'This doesn\'t look like a Notile note: the first line should be the template name and date, e.g. ENDODONTICS — 11 Dec 2026.'};
+  const lines=coBlocks(text,t),C=CARRY[t.id],s=JSON.parse(JSON.stringify(defaults(t))),p={},got=[];
+  allF(t).forEach(f=>{if(f.type==='single'){const v=coRead(lines,f);if(typeof v==='string')p[f.id]=v}});
+  C.f.forEach(id=>{const f=allF(t).find(x=>x.id===id);if(!f)return;const v=coRead(lines,f);if(v===undefined||v===''||(Array.isArray(v)&&!v.length))return;
+    if(f.type==='teeth'){const a=String(v).split(/,\s*/).map(x=>x.trim().toUpperCase()).filter(x=>/^[UL][RL][1-8A-E]$/.test(x));if(a.length){s[id]=a;got.push(`${f.label} ${a.join(', ')}`)}}
+    else if(f.type==='single'){if(f.options.includes(v)){s[id]=v;got.push(`${f.label}: ${v}`)}}
+    else if(f.type==='multi'){const a=coSplit(v,f.options);if(a.length){s[id]=a;got.push(`${f.label}: ${a.join(', ')}`)}}
+    else if(f.type==='text'){s[id]=String(v).replace(/ mm$/,'');got.push(f.label)}
+    else if(f.type==='wl'&&Array.isArray(v)){const w={};v.forEach(l=>{const m=/^([^:]+):\s*(.*)$/.exec(l);if(!m)return;const c=m[1].trim(),r=m[2],o={};
+        const z=/0 reading ([\d.]+) mm/.exec(r),wl=/WL ([\d.]+) mm/.exec(r),maf=/MAF (?:ISO (\d+)|([^,(;]+))/.exec(r),ref=/\(([^)]*)\)/.exec(r);
+        if(z)o.z=z[1];if(wl)o.wl=wl[1];if(maf)o.maf=(maf[1]||maf[2]||'').trim();if(ref)o.ref=ref[1];if(Object.keys(o).length)w[c]=o});
+      if(Object.keys(w).length){s.wl=w;got.push(`Working lengths (${Object.keys(w).join(', ')})`)}}
+    else if(f.type==='ff'&&Array.isArray(v)){const w={};v.forEach(l=>{const m=/^([^:]+):\s*(.*)$/.exec(l);if(!m)return;let x=m[2].trim();if(x.startsWith('ISO '))x=x.slice(4);else if(p.fsys&&x.startsWith(p.fsys+' '))x=x.slice(p.fsys.length+1);if(x)w[m[1].trim()]=x});
+      if(Object.keys(w).length){s.ff=w;got.push('Finishing files')}}});
+  if(!got.length)return {err:`Found a ${t.name} note but none of the details that carry over. Check you pasted the whole note.`};
+  const msg=C.next(p,s,t);return {t,s,got,msg}}
+function coOpen(){$('coText').value='';$('coOut').innerHTML='';try{$('coDlg').showModal()}catch(e){$('coDlg').setAttribute('open','')}$('coText').focus()}
+function coClose(){$('coDlg').close?.();$('coDlg').removeAttribute('open')}
+$('coOpen').addEventListener('click',coOpen);$('coClose').addEventListener('click',coClose);
+$('coGo').addEventListener('click',()=>{const r=coApply($('coText').value);if(r.err){$('coOut').innerHTML=`<p class="sub">${esc(r.err)}</p>`;return}
+  PTS[AP].cur=cur.id;if(!isBlank(PTS[AP])||mixIds()){PTS.push(newPatient());usePatient(PTS.length-1)}
+  const pt=PTS[AP];pt.mix=undefined;pt.state[r.t.id]=r.s;state=pt.state;cur=r.t;pt.cur=r.t.id;markEdited();renderPBar();renderTabs();renderForm();saveDraft();window.scrollTo({top:0});
+  $('coText').value='';$('coOut').innerHTML=`<p><b>Started ${esc(pLabel(pt))} on ${esc(r.t.name)}.</b> ${r.msg?esc(r.msg)+'. ':''}Carried over:</p><ul class="colist">${r.got.map(g=>`<li>${esc(g)}</li>`).join('')}</ul><p class="sub">Check them against the record before you copy the note.</p>`;
+  toast('Carried over from last visit')});
 // ---------- My lists dialog ----------
 let mlWork=null,mlKey='la';
 const mlAll=()=>[...SHL,...MLNAMES];
