@@ -6,6 +6,13 @@ Open the app: https://notile.co.uk/notile/
 
 Build your own templates with **+ New template**: add sections and fields (short or long text, pick-one or pick-any chips, numbers, tooth chart) or ready-made sets (medical history, consent, local anaesthetic, isolation, radiographs, BPE). Your templates are saved on your device and included in Backup.
 
+## Checks, lists and linked fields
+
+- **Check before copying.** Copy note first looks for single-answer fields and tooth pickers that are showing but not answered. It lists them above the note and outlines them in the form: tap one to go to it, or **Copy anyway**. Turn the check off with *Don't check before copying*, and back on in My lists. A note you have edited by hand is not checked.
+- **My lists.** One list feeds the same field in every template: local anaesthetic, temporary dressing, liner / base, temporary crown or bridge, temporary cement and cement, each with an optional default. Nurse names are offered in the Nurse box above the patients (the nurse goes in the note header), and lab names in the Lab box in Indirect and Dentures. If you change a field's chips in one template with Adjust template, that template keeps its own. Saved on the device and included in Backup.
+- **Fields that show after an answer.** In Adjust template → Fields and layout, a field you add can be set to *Show only when* another field has a given answer. It can also be a fixed sentence that goes into the note only then (for example, a post-op warning when a particular liner is chosen).
+- **Medication checks (SDCEP).** Extraction, and Unscheduled care when an extraction or incision and drainage is done, ask about anticoagulants or antiplatelets and antiresorptive or antiangiogenic drugs. Follow-up questions appear only when they apply, and the SDCEP advice and MRONJ risk group go into the note. The procedure's bleeding risk is suggested from the technique and number of teeth; adjacent teeth are flagged to check the wound size. Both are also ready-made blocks for your own templates. They summarise SDCEP; check the full guidance.
+
 ## Notile Chart
 
 Palmer dental charting and six-point pocket charting (6PPC). Charts existing and planned work, caries depth, root caries, fixed and removable prosthodontics, mixed dentition and retained primary teeth, then builds a copy-paste note and a chart image.

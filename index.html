@@ -159,7 +159,7 @@ dialog h2{font-family:var(--display);margin:0 0 4px;font-size:1.2rem}
 [hidden]{display:none!important}
 input.oth{font-size:.9rem;padding:6px 10px;max-width:340px;background:transparent;border-style:dashed}
 input.oth:not(:placeholder-shown){border-style:solid;background:var(--bg)}
-.clinicbar{background:var(--surface);border-radius:10px;box-shadow:var(--shadow);padding:12px 16px;margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:10px 20px;align-items:start}
+.clinicbar{background:var(--surface);border-radius:10px;box-shadow:var(--shadow);padding:12px 16px;margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:10px 20px;align-items:start}
 @media (max-width:640px){.clinicbar{grid-template-columns:minmax(0,1fr)}}
 .sctl{display:flex;gap:8px;min-width:0}.sctl>*{flex:1;min-width:0}
 .cbar{min-width:0}
@@ -290,6 +290,26 @@ input.oth:not(:placeholder-shown){border-style:solid;background:var(--bg)}
 .edmore{margin-top:8px}.edmore summary{cursor:pointer;font-weight:700;color:var(--head)}
 .edmore .btns{margin:8px 0}
 .dlgbtns .btn.ghost2{color:var(--fg)}
+:root{--gapbg:#FFF4DC;--gapln:#E0B65A;--gapink:#3A2A00}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--gapbg:#3A2C10;--gapln:#A8822E;--gapink:#F6E3B8}}
+:root[data-theme="dark"]{--gapbg:#3A2C10;--gapln:#A8822E;--gapink:#F6E3B8}
+.gapbar{padding:10px 14px;background:var(--gapbg);border-bottom:1px solid var(--gapln);color:var(--gapink);display:flex;flex-direction:column;gap:8px}
+.gaphead{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font-size:.88rem}
+.gaplist{display:flex;flex-wrap:wrap;gap:6px}
+.gaplist .chip{background:var(--surface);border-color:var(--gapln);color:var(--fg);font-size:.82rem;padding:4px 10px;min-height:0}
+.gapbtns{display:flex;flex-wrap:wrap;gap:6px}
+.gapbtns .btn.ghost{color:var(--gapink);border-color:var(--gapln)}
+#form .field.gap{outline:2px solid var(--gapln);outline-offset:4px;border-radius:6px}
+#form .field.gapflash{animation:gapflash 1.2s ease}
+@keyframes gapflash{0%,60%{background:var(--gapbg)}100%{background:transparent}}
+.mlrow{display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px solid var(--line)}
+.mlrow input[type=text]{flex:1;min-width:0;padding:5px 8px}
+.mlrow .btn.sm{padding:4px 8px}
+.mldef{display:flex;align-items:center;gap:4px;font-size:.75rem;color:var(--muted);flex:none}
+.mlchk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:.9rem}
+.lycond{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
+@media (max-width:560px){.lycond{grid-template-columns:minmax(0,1fr)}}
+.lyline{margin:0;padding:8px 10px;border-left:3px solid var(--sel);background:var(--note-hi);border-radius:4px;font-size:.9rem}
 .pdres{background:var(--note-hi);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:4px}
 .pdres b{font-size:1rem}
 .pdres small{color:var(--muted)}
@@ -413,7 +433,8 @@ dialog.ccdlg[open]{display:flex;flex-direction:column}
 
     </div>
   </details>
-  <div class="clinicbar"><div class="field cbar"><label class="lbl" for="cl-clinic">Clinic</label><input type="text" id="cl-clinic" data-cl="clinic" list="cl-clinic-list" autocomplete="off" placeholder="Type your clinic, e.g. Restorative new patients"><datalist id="cl-clinic-list"></datalist></div><div class="field cbar"><label class="lbl" for="cl-sup">Supervisor</label><input type="text" id="cl-sup" data-cl="sup" list="cl-sup-list" autocomplete="off" placeholder="Type a name, e.g. Dr A Smith"><datalist id="cl-sup-list"></datalist></div></div>
+  <div class="clinicbar"><div class="field cbar"><label class="lbl" for="cl-clinic">Clinic</label><input type="text" id="cl-clinic" data-cl="clinic" list="cl-clinic-list" autocomplete="off" placeholder="Type your clinic, e.g. Restorative new patients"><datalist id="cl-clinic-list"></datalist></div><div class="field cbar"><label class="lbl" for="cl-sup">Supervisor</label><input type="text" id="cl-sup" data-cl="sup" list="cl-sup-list" autocomplete="off" placeholder="Type a name, e.g. Dr A Smith"><datalist id="cl-sup-list"></datalist></div><div class="field cbar"><label class="lbl" for="cl-nurse">Nurse</label><input type="text" id="cl-nurse" data-cl="nurse" list="cl-nurse-list" autocomplete="off" placeholder="Type or pick a name"><datalist id="cl-nurse-list"></datalist></div></div>
+  <datalist id="dl-labs"></datalist>
   <section class="pbar" aria-label="Today's patients">
     <div class="phead"><span class="lbl">Today's patients</span><button type="button" class="addpt" id="addpt">+ New patient</button></div>
     <div class="plist" id="plist"></div>
@@ -432,6 +453,7 @@ dialog.ccdlg[open]{display:flex;flex-direction:column}
     <a class="btn sm ghost2 setlink" id="setlink" href="/set-app/" target="_blank" rel="noopener">Nurse set-up ↗</a>
     <button type="button" class="btn sm ghost2" id="chopen">Dental chart</button>
     <button type="button" class="btn sm ghost2" id="utEdit" hidden>Edit my template</button>
+    <button type="button" class="btn sm ghost2" id="mlopen">My lists</button>
     <button type="button" class="btn sm ghost2" id="edopen">Adjust template</button>
   </div>
   <div class="grid">
@@ -451,6 +473,7 @@ dialog.ccdlg[open]{display:flex;flex-direction:column}
         <div class="chopts" id="chopts" hidden><label><input type="checkbox" id="chText"> Chart summary in note</label><label><input type="checkbox" id="chImg"> Chart image with Copy note</label><button class="linkbtn" type="button" id="chCopyImg">Copy image only</button></div>
       </div>
       <div class="gcbar" id="gcbar" hidden aria-label="Results from Guide Card"></div>
+      <div class="gapbar" id="gapbar" hidden role="status"><div class="gaphead"><b id="gapn"></b><span>Tap one to fill it in, or copy anyway.</span></div><div class="gaplist" id="gaplist"></div><div class="gapbtns"><button class="btn primary sm" type="button" id="gapCopy">Copy anyway</button><button class="btn ghost sm" type="button" id="gapOff">Don't check before copying</button></div></div>
       <div class="edbar" id="edbar" hidden><span>Edited by hand. Changes in the form won't update it.</span><button class="btn ghost" type="button" id="regen">Discard edits</button></div>
       <textarea id="out" spellcheck="true" aria-label="Note text, editable"></textarea>
       <div class="foot">
@@ -480,6 +503,17 @@ dialog.ccdlg[open]{display:flex;flex-direction:column}
   </details>
   <p class="sub" id="edMsg" role="status"></p>
   <div class="dlgbtns"><button class="btn ghost2" type="button" id="edCancel">Close</button><button class="btn primary" type="button" id="edSave">Save changes</button></div>
+</dialog>
+<dialog id="mlDlg" aria-labelledby="mlTitle">
+  <h2 id="mlTitle">My lists</h2>
+  <p class="sub">Change a list once and every template that uses it updates. Saved on this device only, and included in Backup. If you have changed a field's chips in one template (Adjust template), that template keeps its own.</p>
+  <div class="field" style="margin-top:10px"><label class="lbl" for="mlSel">List</label><select id="mlSel"></select></div>
+  <p class="sub" id="mlWhere"></p>
+  <div id="mlRows" class="edrows"></div>
+  <div class="edadd"><input type="text" id="mlNew" placeholder="Add an item" maxlength="80"><button type="button" class="btn sm" id="mlAdd">Add</button></div>
+  <label class="mlchk"><input type="checkbox" id="mlGap"> Check for unanswered fields before copying a note</label>
+  <p class="sub" id="mlMsg" role="status"></p>
+  <div class="dlgbtns"><button class="btn ghost2" type="button" id="mlReset">Reset this list</button><button class="btn ghost2" type="button" id="mlClose">Close</button><button class="btn primary" type="button" id="mlSave">Save</button></div>
 </dialog>
 <dialog id="utDlg" class="utdlg" aria-labelledby="utTitle">
   <h2 id="utTitle">New template</h2>
@@ -586,6 +620,59 @@ const RAD=[S('rad','Radiographs',['Not indicated','Bitewings (L+R)','Periapical'
   M('irmer','IR(ME)R',['Justified by IR(ME)R practitioner','Authorised','Taken by operator','Clinical evaluation recorded'],{when:s=>s.rad&&s.rad!=='Not indicated',def:['Justified by IR(ME)R practitioner','Authorised','Clinical evaluation recorded']}),
   X('radr','Report',{when:s=>s.rad&&s.rad!=='Not indicated',area:true})];
 const POSTOP=(opts,def)=>M('poi','Post-op instructions',opts,{def});
+// ---------- medication checks (SDCEP), asked only when they apply; the result goes into the note ----------
+const AC_DRUG=['None','Warfarin / other VKA','Apixaban or dabigatran (twice daily)','Rivaroxaban or edoxaban (once daily)','Antiplatelet(s), single or dual','Low molecular weight heparin'];
+const AC_PROC=['Unlikely to cause bleeding','Low bleeding risk','Higher bleeding risk'];
+const AC_EX={'Unlikely to cause bleeding':'e.g. infiltration, intraligamentary or mental nerve block; BPE; supragingival scaling; restorations with supragingival margins; orthograde endodontics; impressions',
+ 'Low bleeding risk':'e.g. simple extractions (1–3 teeth, restricted wound size); incision and drainage; 6-point pocket charting; subgingival instrumentation; restorations with subgingival margins; regional nerve blocks',
+ 'Higher bleeding risk':'e.g. complex extractions; adjacent extractions causing a large wound; more than 3 extractions at once; flap raising; gingival recontouring; biopsies'};
+function acAdvice(s){const d=s.acd,p=s.acp;if(!d||d==='None'||!p)return null;
+  const local='Use local haemostatic measures (e.g. sutures, haemostatic dressing, pressure).';let big='',pts=[];
+  if(p==='Unlikely to cause bleeding'){big='Treat without interrupting medication';pts=['Take care to avoid unnecessary trauma.']}
+  else if(/^Warfarin/.test(d)){big='Check INR: treat without interrupting if INR is below 4';pts=['Check INR ideally within 24 hours before treatment (up to 72 hours if INR is stably controlled).','If INR is 4 or above, delay invasive treatment or seek advice from the anticoagulant service.',local]}
+  else if(/^Apixaban|^Rivaroxaban/.test(d)){
+    if(p==='Low bleeding risk'){big='Treat without interrupting medication';pts=['Plan treatment early in the day.',local]}
+    else if(/^Apixaban/.test(d)){big='Advise the patient to miss the morning dose';pts=['Restart the usual dose once haemostasis is achieved (see guidance for timing).','Limit the initial treatment area and consider staging treatment.',local]}
+    else{big='Advise the patient to delay the morning dose';pts=['Take the delayed dose once haemostasis is achieved (see guidance for timing).','Limit the initial treatment area and consider staging treatment.',local]}}
+  else if(/^Antiplatelet/.test(d)){big='Treat without interrupting medication';pts=['Dual antiplatelet therapy: expect prolonged bleeding; limit the initial treatment area and consider staging.',local]}
+  else{big='See guidance: depends on dose';pts=['Prophylactic doses: generally treat without interrupting.','Treatment doses or higher-risk procedures: consult the SDCEP guidance or the patient’s medical team.',local]}
+  pts.push('Give post-operative advice and emergency contact details; plan early in the day and early in the week.');return {big,pts}}
+const adjTeeth=ts=>ts.some(a=>ts.some(b=>a!==b&&a.slice(0,2)===b.slice(0,2)&&Math.abs(+a.slice(2)-+b.slice(2))===1));
+function AC(gate=()=>true,procSug=null){const on=s=>gate(s)&&!!s.acd&&s.acd!=='None';return [
+  S('acd','Anticoagulant / antiplatelet',AC_DRUG,{def:'None',when:gate}),
+  S('acp','Procedure bleeding risk',AC_PROC,{when:on,sug:s=>{const p=procSug&&procSug(s);return p?[p]:[]},sugWhy:s=>{const ts=s.tooth||[];return `★ suggested from today’s procedure${adjTeeth(ts)?' (adjacent teeth: check the wound size)':''}`}}),
+  X('inr','INR (value and when checked)',{when:s=>on(s)&&/^Warfarin/.test(s.acd),ph:'e.g. 2.4, checked this morning'}),
+  {id:'acr',type:'info',label:'SDCEP advice (2022)',when:on,
+   html:s=>{const p=s.acp,a=acAdvice(s);if(!a)return `<div class="pdres"><small>Choose the procedure’s bleeding risk above for the SDCEP advice.</small></div>`;
+     return `<div class="pdres"><b>${esc(a.big)}</b>${a.pts.map(x=>`<small>• ${esc(x)}</small>`).join('')}<small>${esc(AC_EX[p]||'')}</small><small>Summary of SDCEP 2nd edition (2022). Also assess the patient’s medical bleeding risk; if in doubt check the full guidance or speak to their medical team.</small></div>`},
+   note:s=>{const a=acAdvice(s);return a?`${a.big}.`:''}}]}
+const MR_IND=['Osteoporosis / non-malignant bone disease','Cancer'],MR_DRUG=['Bisphosphonate (oral or IV)','Denosumab','Anti-angiogenic drug','Other / unsure'];
+function mrRisk(s){if(s.mronj!=='Yes')return null;
+  if(s.mrprev==='Yes')return {risk:'Higher risk',why:'Previous diagnosis of MRONJ.'};
+  if(s.mrind==='Cancer')return {risk:'Higher risk',why:'Anti-resorptive or anti-angiogenic therapy for cancer.'};
+  if(s.mrind!==MR_IND[0])return null;const d=s.mrdrug;
+  if(d==='Other / unsure'||d==='Anti-angiogenic drug')return {risk:'Check guidance',why:'Not covered by the standard low/higher-risk categories: consult the SDCEP guidance and supplement, or seek specialist advice.'};
+  if(s.mrst==='Yes'&&(d===MR_DRUG[0]||d==='Denosumab'))return {risk:'Higher risk',why:'Anti-resorptive drug with concurrent systemic glucocorticoids.'};
+  if(d===MR_DRUG[0]&&s.mrdur==='5 years or more')return {risk:'Higher risk',why:'Bisphosphonate for 5 years or more.'};
+  if(d===MR_DRUG[0]&&s.mrdur==='Less than 5 years'&&s.mrst==='No')return {risk:'Low risk',why:'Bisphosphonate for less than 5 years without systemic glucocorticoids.'};
+  if(d==='Denosumab'&&s.mrst==='No')return {risk:'Low risk',why:'Denosumab for a non-malignant condition without systemic glucocorticoids.'};
+  return null}
+function MRONJ(gate=()=>true){const y=s=>gate(s)&&s.mronj==='Yes',osteo=s=>y(s)&&s.mrprev==='No'&&s.mrind===MR_IND[0];return [
+  S('mronj','Antiresorptive / antiangiogenic drugs',['No','Yes'],{def:'No',when:gate}),
+  S('mrprev','Previous MRONJ',['No','Yes'],{when:y}),
+  S('mrind','Reason for treatment',MR_IND,{when:s=>y(s)&&s.mrprev==='No'}),
+  S('mrdrug','Drug',MR_DRUG,{when:osteo}),
+  S('mrdur','Bisphosphonate taken for',['Less than 5 years','5 years or more'],{when:s=>osteo(s)&&s.mrdrug===MR_DRUG[0]}),
+  S('mrst','Systemic glucocorticoids',['No','Yes'],{when:s=>osteo(s)&&(s.mrdrug===MR_DRUG[0]||s.mrdrug==='Denosumab')}),
+  {id:'mrr',type:'info',label:'MRONJ risk (SDCEP)',when:y,
+   html:s=>{const r=mrRisk(s);if(!r)return `<div class="pdres"><small>Answer the questions above for the SDCEP risk group.</small></div>`;
+     const common=['Give personalised preventive advice; consider high-fluoride toothpaste.','Drug holidays are not recommended by SDCEP for dental reasons.','Report suspected MRONJ via the MHRA Yellow Card scheme.'];
+     const m=r.risk==='Low risk'?['Routine treatment, including extractions, as normal in primary care.','Advise of the small risk and to report pain, exposed bone or poor healing.',...common]
+       :r.risk==='Higher risk'?['Prioritise care that avoids extractions or bone-impacting procedures; explore reasonable alternatives such as retaining roots after root canal treatment.','If extraction remains best it can usually go ahead in primary care, with review of healing.',...common,...(s.mrprev==='Yes'?['Previous MRONJ: seek specialist advice as per local protocols.']:[])]:[];
+     return `<div class="pdres"><b>${esc(r.risk)}</b><small>${esc(r.why)}</small>${m.map(x=>`<small>• ${esc(x)}</small>`).join('')}<small>Summary of the SDCEP risk assessment (2017, extant 2024). Check the current SDCEP drug list and supplement.</small></div>`},
+   note:s=>{const r=mrRisk(s);return r?`${r.risk}. ${r.why}`:''}}]}
+const xlaRisk=s=>{const n=(s.tooth||[]).length;if(/^Surgical/.test(s.tech||'')||n>3)return 'Higher bleeding risk';return n?'Low bleeding risk':''};
+const emergRisk=s=>has(s,'tx','Extraction')?((s.tooth||[]).length>3?'Higher bleeding risk':'Low bleeding risk'):has(s,'tx','Incision and drainage')?'Low bleeding risk':'';
 // ---------- implant catalogue ----------
 const L=(a,b)=>{const r=[];for(let x=a;x<=b;x+=2)r.push(x);return r};
 // p: [diameter, platform/interface, lengths]
@@ -773,6 +860,8 @@ const T=[
   X('dxn','Diagnosis notes')]},
  {t:'Treatment',f:[
   M('tx','Treatment today',['Temporary dressing','Pulp extirpation','Ca(OH)₂ dressing','Incision and drainage','Occlusal adjustment','Irrigation + Alvogyl','Extraction','Advice only']),
+  ...AC(s=>has(s,'tx','Extraction')||has(s,'tx','Incision and drainage'),emergRisk),
+  ...MRONJ(s=>has(s,'tx','Extraction')),
   ...LA(),
   S('temp','Temporary',['Cavit','IRM','GIC','Cavit + GIC'],{when:s=>has(s,'tx','Temporary dressing')||has(s,'tx','Pulp extirpation')}),
   S('abx','Antibiotics',['Not indicated','Prescribed – spreading infection / systemic signs']),
@@ -1048,7 +1137,8 @@ const T=[
   S('shade','Shade',SHADES,{when:s=>/prep/.test(s.proc),compact:true}),
   S('temp','Temporary',['Protemp','Maxi-Temp','Clip','Durlay','Essix / temporary pontic','None'],{when:s=>/prep/.test(s.proc)}),
   S('tcem','Temporary cement',['Tempbond NE','None'],{when:s=>/prep/.test(s.proc)&&!['Clip','Durlay','None','Essix / temporary pontic'].includes(s.temp)}),
-  X('lab','Lab / return date',{when:s=>/prep/.test(s.proc)})]},
+  X('labn','Lab',{when:s=>/prep/.test(s.proc),dl:'labs',ph:'Type or pick from My lists'}),
+  X('lab','Return date / lab notes',{when:s=>/prep/.test(s.proc)})]},
  {t:'Fit',f:[
   M('try','Try-in',['Lab work checked against notes','Margins checked','Contacts checked','Occlusion checked','Patient happy with appearance'],{when:s=>/fit/.test(s.proc),def:['Lab work checked against notes']}),
   M('surft','Surface treatment',['Sandblasted','Silane','Metal or zirconia primer','Pumice and prophylaxis cup','Etch and bond'],{when:s=>/fit/.test(s.proc)}),
@@ -1147,11 +1237,10 @@ const T=[
 ]},
 {g:'Surgery',id:'xla',name:'Extraction',sections:[
  {t:'Pre-op',f:[...MH,
-  M('anticoag','Bleeding risk',['No anticoagulants/antiplatelets','On antiplatelet','On DOAC – as SDCEP','On warfarin – INR checked'],{def:['No anticoagulants/antiplatelets']}),
-  X('inr','INR / timing',{when:s=>(s.anticoag||[]).some(v=>/DOAC|warfarin/.test(v))}),
   TH(),
   X('ind','Indication',{ph:'e.g. unrestorable caries'}),
-  S('mronj','Antiresorptive / antiangiogenic drugs',['No','Yes – MRONJ risk assessed (SDCEP)'],{def:'No'}),
+  ...AC(()=>true,xlaRisk),
+  ...MRONJ(),
   S('smk','Smoking',['Non-smoker','Smoker'])]},
  {t:'Procedure',f:[...LA(),
   S('tech','Technique',['Forceps','Elevators + forceps','Surgical – flap raised','Surgical – bone removal','Surgical – sectioned'],{def:'Forceps'}),
@@ -1191,6 +1280,7 @@ const T=[
   M('rel','Additions',['Tissue conditioner','Soft reline','Hard reline','Light body wash'],{when:s=>/fit|review/.test(s.stage)}),
   M('dadv','Advice',['Denture care and advice leaflet given','Remove at night','Cleaning advice','Return if sore spots'],{when:s=>/fit|review/.test(s.stage)})]},
  {t:'Lab',f:[
+  X('labn','Lab',{dl:'labs',ph:'Type or pick from My lists'}),
   X('labi','Lab instructions',{area:true}),
   X('next','Next visit')]}
 ]},
@@ -2147,7 +2237,7 @@ T.forEach(t=>{if(t.letter)return;
 // ---------- your own templates: built from sections and fields, saved on this device ----------
 const UTKEY='notileUserTemplates_v1';let UT=[];
 const UT_TYPES=[['text','Short text'],['long','Long text'],['single','Chips, pick one'],['multi','Chips, pick any'],['num','Number'],['teeth','Tooth chart']];
-const UT_BLOCKS=[['mh','Ready-made: Medical history'],['consent','Ready-made: Consent'],['la','Ready-made: Local anaesthetic'],['iso','Ready-made: Isolation'],['rad','Ready-made: Radiographs'],['bpe','Ready-made: BPE']];
+const UT_BLOCKS=[['mh','Ready-made: Medical history'],['consent','Ready-made: Consent'],['la','Ready-made: Local anaesthetic'],['iso','Ready-made: Isolation'],['rad','Ready-made: Radiographs'],['bpe','Ready-made: BPE'],['ac','Ready-made: Anticoagulants (SDCEP)'],['mronj','Ready-made: MRONJ risk (SDCEP)']];
 const utClean=(x,n=80)=>String(x??'').replace(/[<>]/g,'').trim().slice(0,n);
 const utId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function utSanitize(list){return (Array.isArray(list)?list:[]).filter(u=>u&&typeof u==='object').slice(0,40).map(u=>({id:/^ut_[a-z0-9]+$/.test(u.id)?u.id:utId('ut_'),name:utClean(u.name,60)||'My template',
@@ -2156,7 +2246,7 @@ function utFields(x){const L=x.label||'Notes';switch(x.type){
   case 'text':return [X(x.id,L)];case 'long':return [X(x.id,L,{area:true})];
   case 'single':return [S(x.id,L,x.opts)];case 'multi':return [M(x.id,L,x.opts)];
   case 'num':return [N(x.id,L,{unit:x.unit?` ${x.unit}`:''})];case 'teeth':return [TH(x.id,L)];
-  case 'mh':return MH;case 'consent':return [CONSENT];case 'la':return LA();case 'iso':return ISO();case 'rad':return RAD;case 'bpe':return [B('bpe','BPE')];default:return []}}
+  case 'mh':return MH;case 'consent':return [CONSENT];case 'la':return LA();case 'iso':return ISO();case 'rad':return RAD;case 'bpe':return [B('bpe','BPE')];case 'ac':return AC();case 'mronj':return MRONJ();default:return []}}
 function utCopy(f){const c={...f};if(c.options)c._o=[...c.options];if(c.items)c._i=c.items.map(x=>({...x}));return c}
 function utBuild(u){const seen=new Set();return {g:'My templates',id:u.id,name:u.name,user:true,sections:u.sections.map(sec=>({t:sec.t,f:sec.f.flatMap(x=>{if(UT_BLOCKS.some(b=>b[0]===x.type)){if(seen.has(x.type))return [];seen.add(x.type)}return utFields(x)}).map(utCopy)})).filter(sec=>sec.f.length)}}
 try{UT=utSanitize(JSON.parse(localStorage.getItem(UTKEY)||'[]'))}catch(e){UT=[]}
@@ -2170,27 +2260,45 @@ try{CUSTOM=JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch(e){CUSTOM={}}
 const editable=f=>(f.type==='single'||f.type==='multi')&&!f.labels&&!f.col&&!f.optRel&&!/^cone_/.test(f.id)||f.type==='disc';
 // layout: hidden fields, renamed labels, field order and fields you add yourself
 const ADDED={};
-function mkAdded(a){const k=a.id;let f=ADDED[k];const sig=JSON.stringify(a);if(f&&f._sig===sig)return f;
-  f=a.type==='text'?X(a.id,a.label,{area:true}):a.type==='single'?S(a.id,a.label,a.options||[]):M(a.id,a.label,a.options||[]);
+function mkAdded(a,t){const k=a.id;let f=ADDED[k];const sig=JSON.stringify(a);if(f&&f._sig===sig)return f;
+  f=a.type==='line'?{id:a.id,label:a.label,type:'info',raw:true,html:()=>`<p class="lyline">${esc(a.label)}</p>`,note:()=>a.label}
+    :a.type==='text'?X(a.id,a.label,{area:true}):a.type==='single'?S(a.id,a.label,a.options||[]):M(a.id,a.label,a.options||[]);
+  if(a.show&&a.show.f){const w=a.show;f.when=s=>{const p=t&&allF(t).find(x=>x.id===w.f);if(p&&p.when&&!p.when(s))return false;const v=s[w.f];return Array.isArray(v)?v.includes(w.v):v===w.v}}
   if(f.options)f._o=[...f.options];f._sig=sig;f._added=true;ADDED[k]=f;return f}
-function lyFields(t,sec,L){const fs=sec._f0.concat((L.added||[]).filter(a=>a.sec===sec.t).map(mkAdded)),ord=(L.order||{})[sec.t];
+function lyFields(t,sec,L){const fs=sec._f0.concat((L.added||[]).filter(a=>a.sec===sec.t).map(a=>mkAdded(a,t))),ord=(L.order||{})[sec.t];
   if(ord){const pos=id=>{const i=ord.indexOf(id);return i<0?999:i};fs.sort((a,b)=>pos(a.id)-pos(b.id))}return fs}
 function applyLayout(){T.forEach(t=>{const L=(CUSTOM[t.id]||{}).__layout||{};t.sections.forEach(sec=>{if(!sec._f0)sec._f0=sec.f.slice();
   const fs=lyFields(t,sec,L);fs.forEach(f=>{if(f._l0===undefined)f._l0=f.label;f.label=(L.labels||{})[f.id]||f._l0});
   sec.f=fs.filter(f=>!(L.hidden||[]).includes(f.id))})})}
-function applyCustom(){applyLayout();T.forEach(t=>t.sections.forEach(sec=>sec.f.forEach(f=>{const c=(CUSTOM[t.id]||{})[f.id];
+// My lists: one list feeds the same field in every template (a template's own chip edits still win for that template)
+const SHL=[{k:'la',name:'Local anaesthetic',m:f=>f.id==='la'},{k:'dress',name:'Temporary dressing',m:f=>f.id==='temp'&&f._o.includes('Cavit')},{k:'liner',name:'Liner / base',m:f=>f.id==='liner'},
+  {k:'tcrown',name:'Temporary crown or bridge',m:f=>f.id==='temp'&&f._o.includes('Protemp')},{k:'tcem',name:'Temporary cement',m:f=>f.id==='tcem'},{k:'cem',name:'Cement',m:f=>f.id==='cem'}];
+const MLNAMES=[{k:'nurses',name:'Nurses',where:'Offered in the Nurse box above the patients, in every template.'},{k:'labs',name:'Labs',where:'Offered in the Lab box in Indirect (prep / fit) and Dentures.'}];
+const MLLOCK=['None','Not needed'],MLKEY='notileLists_v1';
+function mlClean(d){const str=a=>[...new Set((Array.isArray(a)?a:[]).map(x=>String(x??'').replace(/[<>]/g,'').trim().slice(0,80)).filter(Boolean))].slice(0,40);d=d&&typeof d==='object'?d:{};
+  const o={nurses:str(d.nurses),labs:str(d.labs),f:{},gapOff:!!d.gapOff};
+  Object.entries(d.f&&typeof d.f==='object'?d.f:{}).forEach(([k,v])=>{if(SHL.some(l=>l.k===k)&&v){const opts=str(v.opts);if(opts.length)o.f[k]={opts,def:typeof v.def==='string'&&opts.includes(v.def)?v.def:''}}});return o}
+let ML=mlClean({});try{ML=mlClean(JSON.parse(localStorage.getItem(MLKEY)||'{}'))}catch(e){}
+function saveML(){try{localStorage.setItem(MLKEY,JSON.stringify(ML))}catch(e){}}
+const shList=f=>f._o?SHL.find(l=>l.m(f)):null;
+function applyShared(){T.forEach(t=>t.sections.forEach(sec=>sec.f.forEach(f=>{const L=shList(f);if(!L)return;if(!('_d0' in f))f._d0=f.def;
+  const own=((CUSTOM[t.id]||{})[f.id]||{}).opts,sh=ML.f[L.k];
+  if(sh&&!own)f.options=[...sh.opts,...f._o.filter(o=>MLLOCK.includes(o)&&!sh.opts.includes(o))];
+  const d=sh&&sh.def&&f.options.includes(sh.def)?sh.def:f._d0;if(d===undefined)delete f.def;else f.def=d})))}
+function applyCustom(){applyLayout();applyOwn();applyShared()}
+function applyOwn(){T.forEach(t=>t.sections.forEach(sec=>sec.f.forEach(f=>{const c=(CUSTOM[t.id]||{})[f.id];
   if(f._o)f.options=c&&c.opts?[...c.opts]:[...f._o];
   if(f._i)f.items=c&&c.items?c.items.map(x=>{const o=x.o&&f._i.find(i=>i.k===x.o);return o?{...o,k:x.k,t:x.t==null?o.t:x.t,_ok:x.o}:{k:x.k,t:x.t||x.k}}):f._i.map(x=>({...x,_ok:x.k}))})))}
 applyCustom();
 
 // ---------- clinician & clinic (shared by every template; remembered on this device) ----------
-const CL={name:'',grade:'',gdc:'',sup:'',supo:'',clinic:'',seen:''};
+const CL={name:'',grade:'',gdc:'',sup:'',supo:'',clinic:'',seen:'',nurse:''};
 const supName=()=>(CL.sup||'').trim();
-const CLLISTS={clinics:[],sups:[]};
+const CLLISTS={clinics:[],sups:[],nurses:[]};
 const CLKEY='chairsideClinician_v1';
-try{const st=JSON.parse(localStorage.getItem(CLKEY)||'{}');Object.keys(CL).forEach(k=>{if(st[k])CL[k]=st[k]});if(st.supo&&String(st.supo).trim())CL.sup=st.supo;if(CL.sup==='Other')CL.sup='';CL.supo='';CL.clinic='';CL.seen='';
-  ['clinics','sups'].forEach(k=>{if(Array.isArray(st[k]))CLLISTS[k]=st[k].filter(x=>typeof x==='string'&&x.trim()).slice(0,15)})}catch(e){}
-function saveCL(){try{localStorage.setItem(CLKEY,JSON.stringify({name:CL.name,grade:CL.grade,gdc:CL.gdc,sup:CL.sup,clinics:CLLISTS.clinics,sups:CLLISTS.sups}))}catch(e){}}
+try{const st=JSON.parse(localStorage.getItem(CLKEY)||'{}');Object.keys(CL).forEach(k=>{if(st[k])CL[k]=st[k]});if(st.supo&&String(st.supo).trim())CL.sup=st.supo;if(CL.sup==='Other')CL.sup='';CL.supo='';CL.clinic='';CL.seen='';CL.nurse='';
+  ['clinics','sups','nurses'].forEach(k=>{if(Array.isArray(st[k]))CLLISTS[k]=st[k].filter(x=>typeof x==='string'&&x.trim()).slice(0,15)})}catch(e){}
+function saveCL(){try{localStorage.setItem(CLKEY,JSON.stringify({name:CL.name,grade:CL.grade,gdc:CL.gdc,sup:CL.sup,clinics:CLLISTS.clinics,sups:CLLISTS.sups,nurses:CLLISTS.nurses}))}catch(e){}}
 
 // ---------- state ----------
 let state={}; let cur=T[0];
@@ -2270,7 +2378,7 @@ function fieldHTML(f,s){
   }
   const ph=f.ph?` placeholder="${esc(f.ph)}"`:'';
   const c=f.area?`<textarea id="${fid}" data-f="${f.id}"${ph}>${esc(v||'')}</textarea>`
-    :`<input id="${fid}" data-f="${f.id}" type="${f.type==='num'?'number':'text'}" class="${f.short||f.type==='num'?'short':''}" value="${esc(v||'')}"${ph}${f.type==='num'?' min="0" step="0.5"':''}>`;
+    :`<input id="${fid}" data-f="${f.id}" type="${f.type==='num'?'number':'text'}" class="${f.short||f.type==='num'?'short':''}" value="${esc(v||'')}"${ph}${f.dl?` list="dl-${f.dl}" autocomplete="off"`:''}${f.type==='num'?' min="0" step="0.5"':''}>`;
   const dk=!f.short&&f.type!=='num'?`<button type="button" class="dict" data-dict="${fid}" title="Dictate into this box. Speech is turned into text on this device." aria-label="Dictate into ${esc(f.label)}">🎤 Dictate</button>`:'';
   return `<div class="field" data-field="${f.id}"><div class="lblrow"><label class="lbl" for="${fid}">${f.label}</label>${dk}</div>${c}</div>`;
 }
@@ -2297,7 +2405,7 @@ function sync(){
         el.querySelectorAll('.chip').forEach(c=>{const r=!ok||ok.includes(c.dataset.o);c.hidden=!r;if(!r){const v=s[f.id];if(Array.isArray(v)&&v.includes(c.dataset.o)){s[f.id]=v.filter(x=>x!==c.dataset.o);c.setAttribute('aria-pressed','false')}else if(v===c.dataset.o){s[f.id]='';c.setAttribute('aria-pressed','false')}}});
         if(f.id==='canals')el.querySelector('.sgh').textContent=ok?`showing canals for ${(s.tooth||[]).join(', ')}`:''}
       if(f.sug&&el){const sg=f.sug(s);el.querySelectorAll('.chip').forEach(c=>c.classList.toggle('sg',sg.includes(c.dataset.o)));
-        el.querySelector('.sgh').textContent=sg.length?`★ suggested for ${(s.tooth||[]).join(', ')}`:''}});
+        el.querySelector('.sgh').textContent=sg.length?(f.sugWhy?f.sugWhy(s):`★ suggested for ${(s.tooth||[]).join(', ')}`):''}});
     const card=document.querySelector(`[data-sec="${i}"]`); if(card) card.hidden=!any;
   });
   const ed=typeof s.__ed==='string',note=ed?s.__ed:build(),out=$('out');if(out.value!==note&&document.activeElement!==out){const was=out.value;out.value=note;if(was&&!ed){out.classList.remove('flash');void out.offsetWidth;out.classList.add('flash')}}$('edbar').hidden=!ed;fitOut();fillSecs();updateSetLink();saveDraft();
@@ -2352,9 +2460,10 @@ function build(){
   const d=new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
   const out=[`${cur.name.toUpperCase()} — ${d}`];
   if(CL.clinic)out.push(`Clinic: ${CL.clinic}`);
+  if((CL.nurse||'').trim())out.push(`Nurse: ${CL.nurse.trim()}`);
   out.push('');
   cur.sections.forEach(sec=>{
-    const lines=sec.f.filter(f=>(!f.when||f.when(s))&&(!f.noNote||other(f,s))).map(f=>{const v=f.type==='info'?f.note(s):f.noNote?other(f,s):val(f,s);return v?(f.sentence?`${f.nl||f.label} ${v}`:(f.list||f.sent||['disc','wl','ff','implants','bridges','tfind','tmap','obtq','cbr','cc','tgrid'].includes(f.type))?`${f.label}:\n${v}`:`${f.label}: ${v}`):''}).filter(Boolean);
+    const lines=sec.f.filter(f=>(!f.when||f.when(s))&&(!f.noNote||other(f,s))).map(f=>{const v=f.type==='info'?f.note(s):f.noNote?other(f,s):val(f,s);return v?(f.raw?v:f.sentence?`${f.nl||f.label} ${v}`:(f.list||f.sent||['disc','wl','ff','implants','bridges','tfind','tmap','obtq','cbr','cc','tgrid'].includes(f.type))?`${f.label}:\n${v}`:`${f.label}: ${v}`):''}).filter(Boolean);
     if(lines.length&&!(Array.isArray(s.__off)&&s.__off.includes(sec.t))){out.push(sec.t.toUpperCase(),...lines,'')}
   });
   const chl=chartNoteLines();if(chl.length)out.push('DENTAL CHARTING',...chl,'');
@@ -2602,7 +2711,27 @@ $('delpt').addEventListener('click',e=>{const b=e.currentTarget;
   delArmed=false;b.textContent='Remove';const gone=pLabel(PTS[AP]);PTS.splice(AP,1);if(!PTS.length){pseq=0;PTS.push(newPatient())}
   usePatient(Math.min(AP,PTS.length-1));renderPBar();renderTabs();renderForm();toast(`${gone} removed`)});
 setInterval(draftMsg,60000);
-function copy(){
+// gap check: single-answer fields and tooth pickers that are showing but not answered
+let GAPON=null;
+const gapAns=(f,s)=>{const v=s[f.id];if(f.type==='teeth')return Array.isArray(v)&&v.length>0;return !!(v&&String(v).trim())||!!other(f,s)};
+const gapLbl=f=>String(f.label||'').replace(/<[^>]*>/g,'').trim();
+function gapList(){const s=state[cur.id];if(cur.letter||typeof s.__ed==='string')return [];const off=Array.isArray(s.__off)?s.__off:[];
+  return cur.sections.filter(sec=>!off.includes(sec.t)).flatMap(sec=>sec.f.filter(f=>(f.type==='single'||f.type==='teeth')&&gapLbl(f)&&!f.noNote&&!(f.options&&!f.options.length)&&(!f.when||f.when(s))&&!gapAns(f,s)).map(f=>({f,sec:sec.t})))}
+function gapPaint(){document.querySelectorAll('#form .field.gap').forEach(e=>e.classList.remove('gap'));
+  if(GAPON&&(GAPON.t!==cur.id||GAPON.p!==AP))GAPON=null;const bar=$('gapbar');if(!GAPON){bar.hidden=true;return}
+  const g=gapList();if(!g.length){GAPON=null;bar.hidden=true;toast('Everything answered. Ready to copy');return}
+  g.forEach(({f})=>{const el=document.querySelector(`#form [data-field="${CSS.escape(f.id)}"]`);if(el)el.classList.add('gap')});
+  const dup=l=>g.filter(x=>gapLbl(x.f)===l).length>1;
+  $('gapn').textContent=`${g.length} not answered`;$('gaplist').innerHTML=g.map(({f,sec})=>`<button type="button" class="chip" data-gap="${esc(f.id)}">${esc(gapLbl(f))}${dup(gapLbl(f))?` <small>(${esc(sec)})</small>`:''}</button>`).join('');bar.hidden=false}
+{const sy=sync;sync=function(){sy();if(GAPON)gapPaint()}}
+$('gaplist').addEventListener('click',e=>{const b=e.target.closest('[data-gap]');if(!b)return;const el=document.querySelector(`#form [data-field="${CSS.escape(b.dataset.gap)}"]`);if(!el)return;
+  el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.remove('gapflash');void el.offsetWidth;el.classList.add('gapflash');const fo=el.querySelector('button,input,select,textarea');if(fo)fo.focus({preventScroll:true})});
+$('gapCopy').addEventListener('click',()=>copy(true));
+$('gapOff').addEventListener('click',()=>{ML.gapOff=true;saveML();GAPON=null;gapPaint();copy(true);toast('Copied. Turn the check back on in My lists',3000)});
+function copy(force){
+  if(force!==true&&!ML.gapOff){const g=gapList();if(g.length){GAPON={t:cur.id,p:AP};gapPaint();$('gapbar').scrollIntoView({block:'nearest',behavior:'smooth'});toast(`${g.length} not answered. Copy anyway, or tap one to fill it in`,3000);return}}
+  if(GAPON){GAPON=null;gapPaint()}copyNote()}
+function copyNote(){
   const s=state[cur.id],text=typeof s.__ed==='string'?s.__ed:build();
   const fallback=()=>{const o=$('out');o.focus();o.select();toast('Selected – copy with your device')};
   const done=()=>{PTS[AP].copied=true;renderPBar();saveDraft()};
@@ -2617,6 +2746,36 @@ function copy(){
     .catch(()=>plainOnly('Note copied. This view blocked the chart image, so use Copy image only'));
 }
 $('copy').addEventListener('click',copy);$('copy2').addEventListener('click',copy);
+// ---------- My lists dialog ----------
+let mlWork=null,mlKey='la';
+const mlAll=()=>[...SHL,...MLNAMES];
+const mlIsNames=k=>MLNAMES.some(l=>l.k===k);
+function mlBase(k){const L=SHL.find(l=>l.k===k),o=[];T.forEach(t=>allF(t).forEach(f=>{if(f._o&&L.m(f))f._o.forEach(x=>{if(!o.includes(x))o.push(x)})}));return o}
+function mlStart(){mlWork={nurses:[...ML.nurses],labs:[...ML.labs],f:{}};SHL.forEach(l=>{const sh=ML.f[l.k];mlWork.f[l.k]=sh?{opts:[...sh.opts],def:sh.def}:{opts:mlBase(l.k),def:''}})}
+function mlRows(){return mlIsNames(mlKey)?mlWork[mlKey]:mlWork.f[mlKey].opts}
+function mlCapture(){const r=mlRows();$('mlRows').querySelectorAll('.mlrow').forEach((row,i)=>{const v=row.querySelector('[data-mlv]').value.trim();if(v)r[i]=v});
+  if(!mlIsNames(mlKey)){const d=$('mlRows').querySelector('[data-mldef]:checked'),w=mlWork.f[mlKey];w.def=d?r[+d.value]||'':''}}
+function mlRender(){$('mlSel').innerHTML=mlAll().map(l=>`<option value="${l.k}">${esc(l.name)}</option>`).join('');$('mlSel').value=mlKey;
+  const names=mlIsNames(mlKey),r=mlRows(),w=names?null:mlWork.f[mlKey];
+  if(names)$('mlWhere').textContent=MLNAMES.find(l=>l.k===mlKey).where;
+  else{const L=SHL.find(l=>l.k===mlKey),use=T.filter(t=>allF(t).some(f=>f._o&&L.m(f))),own=use.filter(t=>allF(t).some(f=>f._o&&L.m(f)&&((CUSTOM[t.id]||{})[f.id]||{}).opts));
+    $('mlWhere').textContent=`Used in: ${use.map(t=>t.name).join(', ')||'no templates'}.${own.length?` ${own.map(t=>t.name).join(', ')} keep${own.length===1?'s':''} the chips you set there.`:''} Pick a default to have it chosen at the start of each patient.`}
+  $('mlRows').innerHTML=r.map((x,i)=>{const lock=!names&&MLLOCK.includes(x);return `<div class="mlrow">${names?'':`<label class="mldef" title="Chosen at the start of each patient"><input type="radio" name="mldef" data-mldef value="${i}"${w.def===x?' checked':''}> Default</label>`}<input type="text" data-mlv value="${esc(x)}" aria-label="Item ${i+1}"${lock?' readonly':''}><button type="button" class="btn sm ghost2" data-mlmv="-1" aria-label="Move up"${i===0?' disabled':''}>↑</button><button type="button" class="btn sm ghost2" data-mlmv="1" aria-label="Move down"${i===r.length-1?' disabled':''}>↓</button>${lock?'<span class="lytag">kept</span>':`<button type="button" class="btn sm ghost2" data-mlrm="${i}">Remove</button>`}</div>`}).join('')||'<p class="sub">Nothing in this list yet. Add one below.</p>';
+  $('mlNew').placeholder=names?(mlKey==='nurses'?'Add a nurse, e.g. Jo':'Add a lab, e.g. Hospital lab'):'Add an option';$('mlGap').checked=!ML.gapOff}
+function mlOpen(){mlStart();$('mlMsg').textContent='';mlRender();try{$('mlDlg').showModal()}catch(e){$('mlDlg').setAttribute('open','')}}
+function mlClose(){$('mlDlg').close?.();$('mlDlg').removeAttribute('open')}
+$('mlopen').addEventListener('click',mlOpen);$('mlClose').addEventListener('click',mlClose);
+$('mlSel').addEventListener('change',e=>{mlCapture();mlKey=e.target.value;$('mlMsg').textContent='';mlRender()});
+$('mlRows').addEventListener('click',e=>{const mv=e.target.closest('[data-mlmv]'),rm=e.target.closest('[data-mlrm]');if(!mv&&!rm)return;mlCapture();const r=mlRows();
+  if(rm)r.splice(+rm.dataset.mlrm,1);else{const i=[...$('mlRows').querySelectorAll('.mlrow')].indexOf(mv.closest('.mlrow')),j=i+(+mv.dataset.mlmv);if(j<0||j>=r.length)return;[r[i],r[j]]=[r[j],r[i]]}mlRender()});
+$('mlAdd').addEventListener('click',()=>{const v=$('mlNew').value.replace(/[<>]/g,'').trim();if(!v){$('mlMsg').textContent='Type the new item first.';return}mlCapture();const r=mlRows();
+  if(r.some(x=>x.toLowerCase()===v.toLowerCase())){$('mlMsg').textContent='That is already in the list.';return}r.push(v);$('mlNew').value='';$('mlMsg').textContent='';mlRender()});
+$('mlNew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('mlAdd').click()}});
+$('mlReset').addEventListener('click',()=>{if(mlIsNames(mlKey))mlWork[mlKey]=[];else mlWork.f[mlKey]={opts:mlBase(mlKey),def:''};mlRender();$('mlMsg').textContent='List reset. Tap Save to keep it.'});
+$('mlGap').addEventListener('change',e=>{ML.gapOff=!e.target.checked;saveML()});
+$('mlSave').addEventListener('click',()=>{mlCapture();const f={};SHL.forEach(l=>{const w=mlWork.f[l.k],base=mlBase(l.k);if(w.opts.length&&(w.def||JSON.stringify(w.opts)!==JSON.stringify(base)))f[l.k]={opts:w.opts,def:w.def}});
+  const blank=PTS.map(isBlank);ML=mlClean({nurses:mlWork.nurses,labs:mlWork.labs,f,gapOff:ML.gapOff});saveML();applyCustom();fillCLLists();
+  PTS.forEach((p,i)=>{if(blank[i])p.state=blankState()});state=PTS[AP].state;renderForm();mlStart();mlRender();$('mlMsg').textContent='Saved. Every template using these lists has been updated.'});
 function copied(){['copy','copy2'].forEach(id=>{const b=$(id);b.classList.add('done');b.textContent='Copied ✓';clearTimeout(b._t);b._t=setTimeout(()=>{b.classList.remove('done');b.textContent='Copy note'},1500)})}
 let tt;function toast(m,ms){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,ms||1800)}
 // dictation: on-device Whisper (dictate-worker.js, engine in vendor/, model in models/). The microphone is on only between Dictate and Stop;
@@ -2738,10 +2897,10 @@ $('edResetF').addEventListener('click',()=>{if(!edFid)return;if(CUSTOM[cur.id])d
 let edAllArmed=false;
 $('edResetAll').addEventListener('click',e=>{const b=e.currentTarget;if(!edAllArmed){edAllArmed=true;b.textContent='Tap again to reset everything';setTimeout(()=>{edAllArmed=false;b.textContent='Reset all templates'},3000);return}
   edAllArmed=false;b.textContent='Reset all templates';CUSTOM={};edPending={};saveCustom();applyCustom();renderForm();edRender();$('edMsg').textContent='All templates are back to their original options.'});
-$('edCopy').addEventListener('click',()=>{const txt=JSON.stringify({notile:1,custom:CUSTOM,presets:PRESETS,ut:UT});
+$('edCopy').addEventListener('click',()=>{const txt=JSON.stringify({notile:1,custom:CUSTOM,presets:PRESETS,ut:UT,lists:ML});
   const fb=()=>{const r=$('edRestore');r.value=txt;r.focus();r.select();$('edMsg').textContent='Backup selected in the box. Copy it with your device.'};
   try{navigator.clipboard.writeText(txt).then(()=>{$('edMsg').textContent='Backup copied. Paste it into a note or email to keep it.'},fb)}catch(err){fb()}});
-$('edLoad').addEventListener('click',()=>{try{const d=JSON.parse($('edRestore').value);if(!d||d.notile!==1)throw 0;if(Array.isArray(d.ut))utReplaceAll(utSanitize(d.ut));CUSTOM=d.custom||{};PRESETS=d.presets||{};saveCustom();savePresets();applyCustom();renderForm();edPending={};edRender();$('edMsg').textContent='Backup restored.'}
+$('edLoad').addEventListener('click',()=>{try{const d=JSON.parse($('edRestore').value);if(!d||d.notile!==1)throw 0;if(Array.isArray(d.ut))utReplaceAll(utSanitize(d.ut));CUSTOM=d.custom||{};PRESETS=d.presets||{};if(d.lists){ML=mlClean(d.lists);saveML();fillCLLists()}saveCustom();savePresets();applyCustom();renderForm();edPending={};edRender();$('edMsg').textContent='Backup restored.'}
   catch(err){$('edMsg').textContent='That doesn’t look like a Notile backup. Paste the whole backup text and try again.'}});
 
 // ---------- Chrome Card: denture design drawn in an embedded designer, saved per patient ----------
@@ -2849,16 +3008,21 @@ function lyCapture(){$('edLayout').querySelectorAll('.lyrow').forEach(r=>{const 
   const a=edLay.added.find(x=>x.id===id);if(a){if(lab)a.label=lab}else if(lab&&lab!==f0)edLay.labels[id]=lab;else delete edLay.labels[id]})}
 function lyRender(){const secs=cur.sections.filter(sec=>sec._f0);
   $('edLayout').innerHTML=secs.map(sec=>{const fs=lyFields(cur,sec,edLay);return `<div class="lysec"><p class="lyh">${esc(sec.t)}</p>${fs.map((f,i)=>{const a=f._added,lab=a?(edLay.added.find(x=>x.id===f.id)||{}).label:(edLay.labels[f.id]||lyLabel(f));
-    return `<div class="lyrow" data-ly="${esc(f.id)}" data-sec="${esc(sec.t)}" data-l0="${esc(lyLabel(f))}"><label class="lyshow" title="Show this field"><input type="checkbox" data-lyshow${edLay.hidden.includes(f.id)?'':' checked'}><span>Show</span></label><input type="text" data-lylab value="${esc(lab||'')}" aria-label="Field name">${a?'<span class="lytag">yours</span>':''}<button type="button" class="btn sm ghost2" data-lymv="-1" aria-label="Move up"${i===0?' disabled':''}>↑</button><button type="button" class="btn sm ghost2" data-lymv="1" aria-label="Move down"${i===fs.length-1?' disabled':''}>↓</button>${a?'<button type="button" class="btn sm ghost2" data-lyrm>Delete</button>':''}</div>`}).join('')}</div>`}).join('')+
-  `<div class="lyadd"><p class="lyh">Add your own field</p><div class="lygrid"><select id="lySec" aria-label="Section">${secs.map(s=>`<option>${esc(s.t)}</option>`).join('')}</select><select id="lyType" aria-label="Field type"><option value="text">Free text box</option><option value="single">Chips, pick one</option><option value="multi">Chips, pick any</option></select><input type="text" id="lyLab" placeholder="Field name, e.g. Shade photo taken"></div><textarea id="lyOpts" rows="2" placeholder="Chip options, one per line" hidden></textarea><button type="button" class="btn sm" id="lyAddBtn">Add field</button></div>`}
+    return `<div class="lyrow" data-ly="${esc(f.id)}" data-sec="${esc(sec.t)}" data-l0="${esc(lyLabel(f))}"><label class="lyshow" title="Show this field"><input type="checkbox" data-lyshow${edLay.hidden.includes(f.id)?'':' checked'}><span>Show</span></label><input type="text" data-lylab value="${esc(lab||'')}" aria-label="Field name">${a?`<span class="lytag">${(()=>{const x=edLay.added.find(y=>y.id===f.id)||{};return x.show&&x.show.f?`yours · when ${esc(lyCondLabel(x.show))}`:'yours'})()}</span>`:''}<button type="button" class="btn sm ghost2" data-lymv="-1" aria-label="Move up"${i===0?' disabled':''}>↑</button><button type="button" class="btn sm ghost2" data-lymv="1" aria-label="Move down"${i===fs.length-1?' disabled':''}>↓</button>${a?'<button type="button" class="btn sm ghost2" data-lyrm>Delete</button>':''}</div>`}).join('')}</div>`}).join('')+
+  `<div class="lyadd"><p class="lyh">Add your own field</p><div class="lygrid"><select id="lySec" aria-label="Section">${secs.map(s=>`<option>${esc(s.t)}</option>`).join('')}</select><select id="lyType" aria-label="Field type"><option value="text">Free text box</option><option value="single">Chips, pick one</option><option value="multi">Chips, pick any</option><option value="line">Fixed sentence for the note</option></select><input type="text" id="lyLab" placeholder="Field name, e.g. Shade photo taken"></div><textarea id="lyOpts" rows="2" placeholder="Chip options, one per line" hidden></textarea>
+  <div class="lycond"><label class="lbl" for="lyWhen">Show only when</label><select id="lyWhen"><option value="">Always show</option>${lyCondFields().map(f=>`<option value="${esc(f.id)}">${esc(lyLabel(f))}</option>`).join('')}</select><select id="lyWhenV" aria-label="is answered with" hidden></select></div><button type="button" class="btn sm" id="lyAddBtn">Add field</button></div>`}
 $('edDlg').addEventListener('click',e=>{const t=e.target.closest('[data-edtab]');if(t){edTab(t.dataset.edtab);return}
   const mv=e.target.closest('[data-lymv]');if(mv){lyCapture();const r=mv.closest('.lyrow'),sec=cur.sections.find(s=>s.t===r.dataset.sec),ids=lyFields(cur,sec,edLay).map(f=>f.id),i=ids.indexOf(r.dataset.ly),j=i+(+mv.dataset.lymv);
     if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];edLay.order[sec.t]=ids;lyRender();const n=$('edLayout').querySelector(`[data-ly="${CSS.escape(r.dataset.ly)}"] [data-lymv="${mv.dataset.lymv}"]`);if(n&&!n.disabled)n.focus();return}
   const rm=e.target.closest('[data-lyrm]');if(rm){lyCapture();const id=rm.closest('.lyrow').dataset.ly;edLay.added=edLay.added.filter(a=>a.id!==id);edLay.hidden=edLay.hidden.filter(x=>x!==id);lyRender();return}
   if(e.target.closest('#lyAddBtn')){lyCapture();const lab=$('lyLab').value.trim(),type=$('lyType').value,opts=$('lyOpts').value.split(/\n|,/).map(x=>x.trim()).filter(Boolean);
-    if(!lab){$('edMsg').textContent='Give the new field a name first.';return}if(type!=='text'&&opts.length<1){$('edMsg').textContent='Add at least one chip option, one per line.';return}
-    edLay.added.push({id:'u'+Date.now().toString(36),sec:$('lySec').value,type,label:lab,options:type==='text'?[]:[...new Set(opts)]});$('edMsg').textContent=`"${lab}" added. Tap Save changes to use it.`;lyRender()}});
-$('edDlg').addEventListener('change',e=>{if(e.target.id==='lyType')$('lyOpts').hidden=e.target.value==='text'});
+    if(!lab){$('edMsg').textContent=type==='line'?'Type the sentence first.':'Give the new field a name first.';return}if((type==='single'||type==='multi')&&opts.length<1){$('edMsg').textContent='Add at least one chip option, one per line.';return}
+    const wf=$('lyWhen').value,wv=$('lyWhenV').value,a={id:'u'+Date.now().toString(36),sec:$('lySec').value,type,label:lab,options:type==='single'||type==='multi'?[...new Set(opts)]:[]};if(wf&&wv)a.show={f:wf,v:wv};
+    edLay.added.push(a);$('edMsg').textContent=`"${lab}" added. Tap Save changes to use it.`;lyRender()}});
+$('edDlg').addEventListener('change',e=>{if(e.target.id==='lyType'){const v=e.target.value;$('lyOpts').hidden=v==='text'||v==='line';$('lyLab').placeholder=v==='line'?'Sentence, e.g. Warned of possible post-op sensitivity':'Field name, e.g. Shade photo taken'}
+  if(e.target.id==='lyWhen'){const f=lyCondFields().find(x=>x.id===e.target.value),w=$('lyWhenV');w.hidden=!f;w.innerHTML=f?f.options.map(o=>`<option value="${esc(o)}">is ${esc(o)}</option>`).join(''):''}});
+function lyCondFields(){return cur.sections.filter(sec=>sec._f0).flatMap(sec=>lyFields(cur,sec,edLay||{})).filter(f=>(f.type==='single'||f.type==='multi')&&f.options&&f.options.length&&lyLabel(f))}
+function lyCondLabel(w){const f=allF(cur).concat(cur.sections.filter(sec=>sec._f0).flatMap(sec=>lyFields(cur,sec,edLay||{}))).find(x=>x.id===w.f);return `${f?lyLabel(f):'a field'} is ${w.v}`}
 $('edResetL').addEventListener('click',()=>{if(CUSTOM[cur.id])delete CUSTOM[cur.id].__layout;saveCustom();applyCustom();renderForm();lyOpen();$('edMsg').textContent='This template’s fields are back to the original layout.'});
 
 // ---------- copy one section of the note ----------
@@ -2948,11 +3112,13 @@ addEventListener('hashchange',utFromHash);setTimeout(utFromHash,400);
 if(loadDrafts())setTimeout(()=>toast(PTS.length>1?`${PTS.length} patients restored`:'Draft restored'),300);else{PTS=[newPatient()];usePatient(0)}
 renderPBar();
 // clinics and supervisors: typed by each user, offered back from the ones used before on this device
-function fillCLLists(){const o=n=>`<option value="${esc(n)}"></option>`;$('cl-clinic-list').innerHTML=CLLISTS.clinics.map(o).join('');$('cl-sup-list').innerHTML=CLLISTS.sups.map(o).join('')}
+function fillCLLists(){const o=n=>`<option value="${esc(n)}"></option>`;$('cl-clinic-list').innerHTML=CLLISTS.clinics.map(o).join('');$('cl-sup-list').innerHTML=CLLISTS.sups.map(o).join('');
+  const ns=[...ML.nurses,...CLLISTS.nurses.filter(n=>!ML.nurses.some(m=>m.toLowerCase()===n.toLowerCase()))];$('cl-nurse-list').innerHTML=ns.map(o).join('');$('dl-labs').innerHTML=ML.labs.map(o).join('')}
 function rememberCL(k,v){v=(v||'').trim();if(!v)return;const l=CLLISTS[k].filter(x=>x.toLowerCase()!==v.toLowerCase());l.unshift(v);CLLISTS[k]=l.slice(0,15);saveCL();fillCLLists()}
 fillCLLists();
 $('cl-clinic').addEventListener('change',e=>rememberCL('clinics',e.target.value));
 $('cl-sup').addEventListener('change',e=>rememberCL('sups',e.target.value));
+$('cl-nurse').addEventListener('change',e=>rememberCL('nurses',e.target.value));
 function clSummary(){const a=[CL.name,CL.grade].filter(Boolean).join(', ');$('clsum').innerHTML=a?`${esc(a)}${CL.clinic?` <small>· ${esc(CL.clinic)}</small>`:''}`:'Add your name, grade and clinic'}
 document.querySelectorAll('[data-cl]').forEach(el=>{el.value=CL[el.dataset.cl]||'';el.addEventListener('input',()=>{CL[el.dataset.cl]=el.value;saveCL();clSummary();sync()})});
 if(!CL.name)$('clin').open=true;
