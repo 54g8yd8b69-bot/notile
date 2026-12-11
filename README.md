@@ -15,6 +15,19 @@ Build your own templates with **+ New template**: add sections and fields (short
 - Check before copying covers every procedure in the visit, and a shared question answered in one procedure counts for all.
 - ✕ takes a procedure out of the visit. Adding or removing a procedure rebuilds the note, so hand edits are cleared. The visit is kept with the patient's draft.
 
+## Consent letter to the patient
+
+**Letters → Consent letter to patient** writes a plain-language letter from what was ticked in the Discussion of the template you last opened for this patient, or of every procedure in this visit:
+
+- **What we found** uses only the diagnosis recorded in the note (or what you type in *Diagnosis*). Nothing is worked out from the complaint.
+- **Your options** lists every option ticked. If none of them is the no-treatment option, a [bracketed] gap asks you to add it.
+- **What the treatment involves**, **Benefits**, **Risks** and **What to expect** come from the ticks, reworded for the patient ("explained" and "discussed" removed, tooth names spelled out). Chair-side record lines, such as "raise a hand to stop" or "shade chosen", are left out.
+- **Your decision** comes from *Patient decision*, followed by the optional lines on time to decide and changing your mind.
+- Anything missing (diagnosis, options, no treatment, treatment proposed, benefits, risks, decision) is listed in the box at the top and shows as a [bracketed] gap in the letter.
+- The patient's details are placeholders ([Patient name], [Address]) to fill in on the trust system. Nothing identifying is entered here.
+
+It shows in both Hospital and Practice.
+
 ## Hospital or Practice
 
 The switch at the top chooses the setting, remembered on the device. **Practice** shows the general practice *Urgent care* template (pain and diagnosis; pulp extirpation, pulpotomy, temporary dressing, extraction or incision and drainage, each asking only its own questions; advice and follow-up) plus your own templates. It leaves out the hospital fields: patient identity checks, referral source, LocSSIPs, waiting lists, and the clinic and supervisor lines. **Hospital** shows the hospital templates as before.

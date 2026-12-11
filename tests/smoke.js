@@ -132,7 +132,7 @@ run({name:'Notile',fn:async()=>{
   await test('Practice setting: urgent care template, no hospital fields, procedures show their own questions',async()=>{const pg=await page('/notile/');
     await pg.fill('#cl-clinic','Restorative A+E');await pg.fill('#cl-sup','Dr A Smith');await pg.fill('#cl-name','Test');
     await pg.click('[data-mode="practice"]');await pg.waitForTimeout(250);
-    const vis=await pg.$$eval('#tabs [data-t]',a=>a.filter(x=>x.offsetParent).map(x=>x.dataset.t));expect(vis.join()==='pcare','practice tabs: '+vis);
+    const vis=await pg.$$eval('#tabs [data-t]',a=>a.filter(x=>x.offsetParent).map(x=>x.dataset.t));expect(vis.join()==='pcare,consent','practice tabs: '+vis);
     expect(!(await pg.isVisible('#cl-clinic'))&&!(await pg.isVisible('#cl-sup'))&&await pg.isVisible('#cl-nurse'),'clinic/supervisor boxes should hide');
     let out=await pg.inputValue('#out');expect(out.startsWith('URGENT CARE'),'not urgent care');expect(!/Clinic:|Supervisor:|CHI|Patient checks|Waiting list/.test(out),'hospital lines in practice note');
     expect(!(await pg.isVisible('[data-field="la"]')),'LA asked before any treatment');
@@ -144,4 +144,22 @@ run({name:'Notile',fn:async()=>{
     expect((await pg.inputValue('#out')).includes('Clinic: Restorative A+E'),'clinic line not back in hospital');
     await pg.click('[data-mode="practice"]');await pg.waitForTimeout(600);await pg.reload();await pg.waitForTimeout(600);
     expect(await pg.getAttribute('#modeSel [data-mode="practice"]','aria-pressed')==='true'&&(await pg.inputValue('#out')).startsWith('URGENT CARE'),'setting not remembered');await noErrors(pg)});
+
+  await test('consent letter: built from the Discussion ticks, flags what is missing, no identifiers',async()=>{const pg=await page('/notile/');
+    await pg.click('[data-t="endo"]');await pg.waitForTimeout(150);await pg.click('[data-tf="tooth"]');await pg.click('#toothGrid [data-tooth="UL6"]');await pg.click('#toothDone');
+    await pg.click('[data-f="dx"][data-o="Irreversible pulpitis"]');
+    for(const [f,o] of [['dopt','RCT'],['dopt','Extraction'],['drisk','Perforation'],['dben','Keeps the tooth']]){const el=pg.locator(`[data-f="${f}"][data-o="${o}"]`);expect(await el.count(),'no tile '+o);if((await el.first().getAttribute('aria-pressed'))!=='true')await el.first().click()}
+    await pg.click('[data-t="consent"]');await pg.waitForTimeout(200);let out=await pg.inputValue('#out');
+    expect(/Irreversible pulpitis/i.test(out),'recorded diagnosis missing');expect(out.includes('UL6 (upper left first molar)'),'tooth not spelled out');
+    expect(/Root canal treatment of UL6/.test(out)&&/Extraction of UL6/.test(out),'ticked options missing');expect(/\[No treatment: not recorded/.test(out),'missing no-treatment option not flagged');
+    expect(/\[Treatment proposed: add it here\.\]/.test(out),'blank treatment proposed not flagged');expect(!/\[Benefits:|\[Risks:|\[Diagnosis:/.test(out),'flagged something that was ticked');
+    expect(out.includes('[Patient name]')&&!/CHI|date of birth/i.test(out),'identifiers');expect(!/explained\b|discussed\b/.test(out.replace('what we discussed','')),'clinician wording left in');
+    expect(/Still to add:.*what happens with no treatment/.test(await pg.textContent('[data-field="cinfo"]')),'info box does not list gaps');
+    await pg.click('[data-t="endo"]');await pg.waitForTimeout(100);await pg.click('[data-f="dopt"][data-o="No treatment"]');await pg.click('[data-t="consent"]');await pg.waitForTimeout(150);
+    await pg.fill('[data-field="lproc"] input','root canal treatment of UL6, then a crown');await pg.waitForTimeout(150);out=await pg.inputValue('#out');
+    expect(!out.includes('[No treatment')&&/No treatment: risk of pain/.test(out)&&/Root canal treatment of UL6, then a crown\./.test(out),'no-treatment or proposal not written');
+    await pg.click('[data-t="direct"]');await pg.click('#vadd');await pg.click('#pickChips [data-pk="Indirect (prep / fit)"]');await pg.click('#pickDone');await pg.waitForTimeout(200);
+    await pg.click('[data-f="dopt"][data-o="Crown"]');await pg.click('[data-t="consent"]');await pg.waitForTimeout(150);
+    expect(/Direct restoration \+ Indirect \(prep \/ fit\) \(this visit\)/.test(await pg.textContent('[data-field="cinfo"]')),'visit not used as the source');
+    expect(/Full-coverage crown/.test(await pg.inputValue('#out')),'visit ticks missing');await noErrors(pg)});
 }});

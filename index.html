@@ -419,6 +419,7 @@ dialog.ccdlg[open]{display:flex;flex-direction:column}
 .chopts label{display:flex;align-items:center;gap:6px;cursor:pointer}
 .chopts input{accent-color:var(--teal);width:17px;height:17px;margin:0}
 .chopts[hidden]{display:none}
+.infobox .clflag{color:var(--fg);background:var(--gapbg);border:1px solid var(--gapln);border-radius:8px;padding:6px 10px;margin-top:6px}
 /* Hospital / Practice setting */
 .mode{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
 .mode button{font:inherit;font-size:.88rem;font-weight:500;border:0;background:none;color:var(--fg);padding:7px 14px;min-height:38px;cursor:pointer}
@@ -1445,6 +1446,94 @@ const OBT_T={g:'Prosthetics',id:'obt',name:'Obturator',sections:[
 ]};
 T.push(OBT_T);
 T.push(LT);
+// ---------- Consent letter to the patient, built from the Discussion ticks ----------
+// Uses only what is recorded: the diagnosis fields, the ticked options, procedure, benefits and risks, and the decision.
+// Anything a consent letter needs but the note doesn't hold is written as a [bracketed] gap to fill in, never guessed.
+// No identifiers: [Patient name] and [Address] are filled in on the trust system.
+const CL_NT=['No treatment','Monitor','Monitor and prevent','Accept the gap','No retention','No replacement','Leave the gap','Leave until symptomatic','Alternatives'];
+const CL_SKIP=['Explain diagnosis','Treatment explained','Today’s stage','Progress'];
+// same-day record lines (what was checked or agreed in the chair) stay out of the letter
+const CL_SKIPRE=/^(Agreed that the patient|Patient (shown|viewed|asked)|Consent given|Tooth for extraction|Pre-operative radiograph reviewed|Arrangements for getting home|Shade|Tooth shade|Wax-up|Material options)/;
+const CL_ADV=['Temporary today','Antibiotics not indicated','Spreading infection','Home care'];
+const CL_LAY={
+  'Antibiotics not indicated':'Antibiotics would not help: they do not settle toothache unless infection is spreading, and they carry their own risks.',
+  'Spreading infection':'Signs that an infection is spreading: facial swelling, fever, or difficulty swallowing or breathing. If any of these happen, get urgent help straight away.',
+  'Antibiotic side effects':'Antibiotics can cause side effects such as stomach upset, rash or allergy, and can interact with other medicines.',
+  'Alternatives':'Other options, including having no treatment.',
+  'Home care':'How your cleaning at home affects how well the treatment works.',
+  'Tooth preparation':'Small adjustments to the shape of some teeth so the denture sits well.',
+  'Temporary today':'Today’s treatment is temporary, to manage your symptoms. You will still need definitive treatment.',
+  'Definitive treatment booked':'Your next appointment has been booked for definitive treatment.'};
+function clLay(k,t){if(CL_LAY[k])return CL_LAY[k];
+  return String(t).replace(/^Explained that (\w)/,(m,c)=>c.toUpperCase()).replace(/^Explained why /,'Why ').replace(/^Explained the /,'The ')
+    .replace(/^(.+?) (?:explained|discussed)(:|,| and )/,'$1$2').replace(/(?<! be) (?:explained|discussed)(?=[.;])/,'').replace(/\s+\./g,'.').replace(/the patient is responsible/,'you are responsible').replace(/(in) a (growing|young) patient/i,(m,i,a)=>`${i} a ${a==='young'?'':'growing '}child`).replace(/^Advised how to /,'How to ').replace(/^Advised to (\w)/,'Please $1').replace(/\btheir own\b/g,'your own')}
+const CL_TQ={UR:'upper right',UL:'upper left',LR:'lower right',LL:'lower left'},CL_TP=['','front tooth','side front tooth','canine','first premolar','second premolar','first molar','second molar','wisdom tooth'],CL_TD={A:'baby front tooth',B:'baby side front tooth',C:'baby canine',D:'baby first molar',E:'baby second molar'};
+function clTeeth(text){const seen=new Set();return text.replace(/\b(UR|UL|LR|LL)([1-8A-E])\b/g,(m,q,n)=>{if(seen.has(m))return m;seen.add(m);const nm=/\d/.test(n)?CL_TP[+n]:CL_TD[n];return nm?`${m} (${CL_TQ[q]} ${nm})`:m})}
+// where the letter takes its ticks from: this visit's procedures, or the last template opened for this patient
+function clSrc(){const p=PTS[AP]||{},m=Array.isArray(p.mix)?p.mix.map(id=>T.find(t=>t.id===id)).filter(t=>t&&!t.letter):[];
+  if(m.length>1&&(!p.last||p.mix.includes(p.last)))return {ts:m,visit:true};
+  const t=T.find(x=>x.id===p.last&&!x.letter);return {ts:t?[t]:[],visit:false}}
+function clData(s){const src=clSrc(),D={src,dx:[],opt:[],nt:false,optLbl:false,proc:[],ben:[],risk:{},exp:[],adv:[],dec:[],flags:[]};
+  const push=(a,x)=>{if(x&&!a.includes(x))a.push(x)};
+  src.ts.forEach(t=>{const st=state[t.id]||{},c=cur;cur=t;try{
+    allF(t).forEach(f=>{if(f.when&&!f.when(st))return;
+      if(/^(dx|pdx|tdx|pdres|dx_\d)$/.test(f.id)){const v=val(f,st);if(v)push(D.dx,v.replace(/\n– /g,'; ').replace(/^– /,''))}
+      if(f.id==='dben'&&f.type==='multi'){(Array.isArray(st.dben)?st.dben:[]).forEach(v=>push(D.ben,String(v).replace(/([^.])$/,'$1.')));const ex=other(f,st);if(ex)push(D.ben,ex.replace(/([^.])$/,'$1.'));return}
+      if(f.type!=='disc'||!/^(dopt|dproc|dben|drisk|dexpect)$/.test(f.id))return;
+      const on=f.items.filter(it=>(st[f.id]||[]).includes(it.k)&&(!it.rel||it.rel(st))),ex=other(f,st);
+      on.forEach(it=>{if(CL_SKIP.includes(it.k))return;const x=clLay(it.k,typeof it.t==='function'?it.t(st):it.t);if(CL_SKIPRE.test(x))return;
+        if(f.id==='dopt'){if(CL_ADV.includes(it.k))return push(D.adv,x);if(f.label==='Options discussed')D.optLbl=true;if(CL_NT.includes(it.k))D.nt=true;push(D.opt,x)}
+        else if(f.id==='dproc')push(D.proc,x);else if(f.id==='dben')push(D.ben,x);else if(f.id==='dexpect')push(D.exp,x);
+        else{const h={'Risks discussed':'Risks','Expectations discussed':'What to expect','Difficulties discussed':'Possible difficulties','Possible outcomes discussed':'Possible outcomes'}[f.label]||'Risks';push(D.risk[h]||(D.risk[h]=[]),x)}});
+      if(ex){const L=f.id==='dopt'?D.opt:f.id==='dproc'?D.proc:f.id==='dben'?D.ben:f.id==='dexpect'?D.exp:(D.risk.Risks||(D.risk.Risks=[]));ex.split('\n').map(x=>x.replace(/^– /,'').trim()).filter(Boolean).forEach(x=>push(L,x))}});
+    if(st.dec)D.dec.push({t,v:st.dec})}finally{cur=c}});
+  if((s.ldx||'').trim())D.dx=[s.ldx.trim()];
+  if(!src.ts.length)D.flags.push('a template with the Discussion ticked');
+  else{if(!D.dx.length)D.flags.push('diagnosis');if(!D.opt.length)D.flags.push('options');else if(!D.nt)D.flags.push('what happens with no treatment');
+    if(!(s.lproc||'').trim())D.flags.push('treatment proposed');if(!D.ben.length)D.flags.push('benefits');if(!Object.keys(D.risk).length)D.flags.push('risks');if(!D.dec.length)D.flags.push('decision')}
+  return D}
+function clInfo(s){const D=clData(s),src=D.src;
+  const from=src.ts.length?`Built from this patient’s ${src.ts.map(t=>t.name).join(' + ')}${src.visit?' (this visit)':''} note. Tick options, benefits and risks in its Discussion and they appear here in plain language.`
+    :'Open the template you discussed with this patient (or set up the visit), tick its Discussion, then come back here.';
+  return `<div class="infobox"><p class="ih">Consent letter from the note’s ticks</p><p>${esc(from)}</p>${D.flags.length?`<p class="clflag"><b>Still to add:</b> ${esc(D.flags.join(', '))}. These show as [brackets] in the letter.</p>`:'<p>Nothing missing. Check the letter, then copy it.</p>'}</div>`}
+const CL_DEC={'Understood and wishes to proceed':'You told us you would like to go ahead with the treatment proposed.',
+  'Wishes to think it over':'You wanted some time to think it over before deciding.',
+  'Chose an alternative option':'You chose a different option: [which option].',
+  'Declined treatment':'You decided not to have treatment at the moment. That is your choice, and you can come back to us if you change your mind.'};
+function buildConsent(s){const D=clData(s),d=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+  const L=[d,'','[Patient name]','[Address]','','Dear [Patient name],','','Your treatment: what we discussed','',
+    'Thank you for coming to see us. This letter sets out what we talked about, so you have it in writing.',''];
+  const list=(h,a,gap)=>{if(a.length)L.push(h,...a.map(x=>`– ${x}`),'');else if(gap)L.push(h,gap,'')};
+  list('What we found',D.dx,'[Diagnosis: not recorded in the note. Add it here.]');
+  const opts=[...D.opt];if(D.opt.length&&!D.nt)opts.push('[No treatment: not recorded in the note. Add what would happen if nothing is done.]');
+  list(D.optLbl||!D.opt.length?'Your options':'What we discussed',opts,'[Options: none ticked in the note. Add the options you discussed, including no treatment.]');
+  L.push('The treatment proposed',(s.lproc||'').trim()?s.lproc.trim().replace(/^./,c=>c.toUpperCase()).replace(/([^.])$/,'$1.'):'[Treatment proposed: add it here.]','');
+  list('What the treatment involves',D.proc);
+  list('Benefits',D.ben,'[Benefits: none ticked in the note. Add them here.]');
+  const rk=Object.keys(D.risk);if(rk.length)rk.forEach(h=>list(h,D.risk[h]));else L.push('Risks','[Risks: none ticked in the note. Add them here.]','');
+  list('What to expect',D.exp);list('Other things we talked about',D.adv);
+  const ds=[...new Set(D.dec.map(x=>x.v))];L.push('Your decision');
+  if(!ds.length)L.push('[Your decision: not recorded in the note.]');
+  else if(ds.length===1)L.push(CL_DEC[ds[0]]||ds[0]);
+  else D.dec.forEach(x=>L.push(`${x.t.name}: ${CL_DEC[x.v]||x.v}`));
+  const ex=s.lextra||[];
+  if(ex.includes('Time to decide'))L.push('You do not have to decide straight away. Take the time you need, and talk it over with family or friends if that helps.');
+  if(ex.includes('Changing your mind'))L.push('You can change your mind at any time, including on the day of treatment. Just let us know.');
+  if(ex.includes('No charge (NHS hospital treatment)'))L.push('There is no charge for NHS hospital dental treatment.');
+  if(ex.includes('Written estimate enclosed'))L.push('A written estimate of the cost is enclosed.');
+  if(ex.includes('Information leaflet enclosed'))L.push('An information leaflet about the treatment is enclosed.');
+  L.push('',`If you have any questions, please contact us on ${(s.lphone||'').trim()||'[department phone number]'}.`,'','Yours sincerely,','');
+  const sig=[CL.name||'[Your name]',CL.grade,(s.lfrom||'').trim()].filter(Boolean);L.push(...sig);
+  return clTeeth(L.join('\n')).trim()}
+T.push({g:'Letters',id:'consent',name:'Consent letter to patient',both:true,sections:[
+ {t:'Letter',f:[
+  {id:'cinfo',type:'info',label:'',html:clInfo,note:()=>''},
+  X('ldx','Diagnosis',{ph:'only if it isn’t recorded in the note'}),
+  X('lproc','Treatment proposed',{ph:'e.g. root canal treatment of UL6, then a crown'}),
+  X('lfrom','From',{ph:'e.g. Restorative Dentistry, your hospital'}),
+  X('lphone','Contact number',{short:true,ph:'department phone number'}),
+  M('lextra','Also include',['Time to decide','Changing your mind','No charge (NHS hospital treatment)','Written estimate enclosed','Information leaflet enclosed'],{def:['Time to decide','Changing your mind']})]}
+],letter:buildConsent});
 // ---------- Practice: urgent care in general practice (no hospital patient checks, referral or waiting lists) ----------
 const pcTx=(...k)=>s=>k.some(x=>has(s,'tx',x));
 const pcLA=s=>(s.tx||[]).some(x=>x!=='Occlusal adjustment'&&x!=='Advice only');
@@ -2408,7 +2497,7 @@ function loadDrafts(){try{localStorage.removeItem('chairsideDrafts_v1');const d=
   pseq=Math.max(...PTS.map(p=>p.n||0));const i=PTS.findIndex(p=>p.id===d.active);usePatient(i<0?0:i);return true}catch(e){return false}}
 function isBlank(p){return T.every(t=>JSON.stringify(p.state[t.id])===JSON.stringify(defaults(t)))&&!p.label.trim()&&!(p.chart&&!p.chart.empty)&&!(p.gc&&p.gc.length)}
 function saveDraft(){clearTimeout(dTimer);dTimer=setTimeout(()=>{PTS[AP].cur=cur.id;try{
-  const keep=PTS.filter(p=>!isBlank(p)||p===PTS[AP]).map(p=>{const ch={};T.forEach(t=>{if(JSON.stringify(p.state[t.id])!==JSON.stringify(defaults(t)))ch[t.id]=p.state[t.id]});return {id:p.id,label:p.label,t:p.t,cur:p.cur,copied:p.copied,n:p.n,state:ch,chart:p.chart&&!p.chart.empty?p.chart:undefined,gc:p.gc&&p.gc.length?p.gc:undefined,mix:Array.isArray(p.mix)&&p.mix.length>1?p.mix:undefined}});
+  const keep=PTS.filter(p=>!isBlank(p)||p===PTS[AP]).map(p=>{const ch={};T.forEach(t=>{if(JSON.stringify(p.state[t.id])!==JSON.stringify(defaults(t)))ch[t.id]=p.state[t.id]});return {id:p.id,label:p.label,t:p.t,cur:p.cur,copied:p.copied,n:p.n,state:ch,chart:p.chart&&!p.chart.empty?p.chart:undefined,gc:p.gc&&p.gc.length?p.gc:undefined,mix:Array.isArray(p.mix)&&p.mix.length>1?p.mix:undefined,last:p.last||undefined}});
   if(keep.length===1&&!Object.keys(keep[0].state).length&&!keep[0].label.trim()&&!keep[0].chart&&!keep[0].gc)localStorage.removeItem(DKEY);
   else localStorage.setItem(DKEY,JSON.stringify({active:PTS[AP].id,pts:keep}))}catch(e){}draftMsg()},400)}
 function draftMsg(){const el=document.getElementById('draftmsg');if(!el)return;
@@ -2428,7 +2517,7 @@ const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function renderTabs(){
   let groups=[...new Set(T.map(t=>t.g))];
   if(!groups.includes('My templates'))groups.push('My templates');
-  const shown=g=>g==='My templates'||T.some(t=>t.g===g&&inMode(t));groups=[...groups.filter(shown),...groups.filter(g=>!shown(g))];
+  const shown=g=>g==='My templates'||T.some(t=>t.g===g&&inMode(t));const tail=g=>g==='Letters'||g==='My templates';groups=[...groups.filter(g=>shown(g)&&!tail(g)),...groups.filter(g=>shown(g)&&tail(g)).sort((a,b)=>(a==='My templates')-(b==='My templates')),...groups.filter(g=>!shown(g))];
   const vis=mixIds()||[];
   $('tabs').innerHTML=groups.map(g=>`<div class="tgrp"${g!=='My templates'&&!T.some(t=>t.g===g&&inMode(t))?' hidden':''}><span class="glbl">${g}</span>${T.filter(t=>t.g===g).map(t=>`<button class="tab${vis.includes(t.id)?' inv':''}" role="tab" type="button" id="tab-${t.id}" aria-selected="${t===cur}" data-t="${t.id}"${inMode(t)?'':' hidden'}${vis.includes(t.id)&&t!==cur?' title="Part of this visit"':''}>${t.user?esc(t.name):t.name}</button>`).join('')}${g==='My templates'?'<button class="tab addt" type="button" id="utNew">+ New template</button>':''}</div>`).join('');
   const ue=document.getElementById('utEdit');if(ue)ue.hidden=!cur.user;
@@ -2873,7 +2962,7 @@ function copyNote(){
 $('copy').addEventListener('click',copy);$('copy2').addEventListener('click',copy);
 // ---------- Hospital or Practice setting (remembered on this device) ----------
 const MODEKEY='notileMode';let MODE='hospital';try{if(localStorage.getItem(MODEKEY)==='practice')MODE='practice'}catch(e){}
-function inMode(t){return !!t.user||(MODE==='practice')===!!t.practice}
+function inMode(t){return !!t.user||!!t.both||(MODE==='practice')===!!t.practice}
 function modeFirst(){return T.find(t=>inMode(t)&&!t.user&&!t.letter)||T[0]}
 function paintMode(){document.documentElement.dataset.setting=MODE;$('modeSel').querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===MODE))}
 function setMode(m){if(m===MODE)return;MODE=m;try{localStorage.setItem(MODEKEY,m)}catch(e){}paintMode();
@@ -2893,7 +2982,7 @@ function edS(){const m=mixOf();return m?state[m[0].id]:state[cur.id]}
 function visitKey(){const m=mixOf();return m?m.map(t=>t.id).join('|'):cur.id}
 function noteName(){const m=mixOf();return m?m.map(t=>t.name).join(' + '):cur.name}
 function pSub(p){const m=Array.isArray(p.mix)?p.mix.map(id=>T.find(t=>t.id===id)).filter(t=>t&&!t.letter):[];return m.length>1?m.map(t=>t.name).join(' + '):(T.find(t=>t.id===p.cur)||T[0]).name}
-function renderVisit(){const el=$('visit');if(!el)return;if(cur.letter){el.hidden=true;return}el.hidden=false;
+function renderVisit(){const el=$('visit');if(!el)return;if(cur.letter){el.hidden=true;return}el.hidden=false;if(PTS[AP])PTS[AP].last=cur.id;
   const m=mixIds(),add='<button type="button" class="vadd" id="vadd">+ Add procedure</button>';
   if(!m){el.innerHTML=`<span class="lbl">This visit</span><span class="vone">${esc(cur.name)}</span>${add}<span class="vhint">Did more than one thing today? Add it, and the note combines them.</span>`;return}
   el.innerHTML=`<span class="lbl">This visit</span><div class="vlist">${m.map((id,i)=>{const t=T.find(x=>x.id===id);return `<span class="vp" aria-current="${id===cur.id}"><button type="button" class="vgo" data-vgo="${id}">${i+1}. ${esc(t.name)}</button><button type="button" class="vrm" data-vrm="${id}" aria-label="Take ${esc(t.name)} out of this visit" title="Take out of this visit">✕</button></span>`}).join('')}${add}</div>`
