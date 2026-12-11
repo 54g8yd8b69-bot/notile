@@ -121,7 +121,7 @@ run({name:'Notile',fn:async()=>{
     await pg.click('[data-f="tx"][data-o="Pulpotomy"]');await pg.waitForTimeout(100);expect(await pg.isVisible('[data-field="pmed"]')&&await pg.isVisible('[data-field="haem"]')&&await pg.isVisible('[data-field="la"]'),'pulpotomy questions missing');
     expect(!(await pg.isVisible('[data-field="acd"]')),'anticoagulant asked without extraction');expect(!(await pg.locator('[data-field="adv"] .chip[data-o="No rinsing 24 h"]').isVisible()),'socket advice offered without extraction');
     await pg.click('[data-f="tx"][data-o="Extraction"]');await pg.waitForTimeout(100);expect(await pg.isVisible('[data-field="acd"]')&&await pg.isVisible('[data-field="xtech"]'),'extraction questions missing');
-    await pg.click('[data-f="pmed"][data-o="Calcium silicate cement"]');await pg.waitForTimeout(100);out=await pg.inputValue('#out');expect(/Medicament: Calcium silicate cement/.test(out),'medicament not in note');
+    await pg.click('[data-f="pmed"][data-o="Biodentine"]');await pg.waitForTimeout(100);out=await pg.inputValue('#out');expect(/Medicament: Biodentine/.test(out),'medicament not in note');
     await pg.click('[data-mode="hospital"]');await pg.waitForTimeout(200);expect((await pg.$$eval('#tabs [data-t]',a=>a.filter(x=>x.offsetParent).length))>=15,'hospital tabs not back');
     expect((await pg.inputValue('#out')).includes('Clinic: Restorative A+E'),'clinic line not back in hospital');
     await pg.click('[data-mode="practice"]');await pg.waitForTimeout(600);await pg.reload();await pg.waitForTimeout(600);
