@@ -43,6 +43,15 @@ The switch at the top chooses the setting, remembered on the device. **Practice*
 - **Continue from last visit.** Paste the Notile note from the last visit (as it is in the record) and Notile starts a new patient on the next stage, carrying over what doesn't change: Endodontics (tooth, diagnosis, canals, file system, working lengths and master apical files, finishing files; a dressed first stage moves to Obturation), Indirect (tooth; a prep moves to its fit) and Dentures (denture type, Kennedy class, design notes, lab; the next stage is picked). Everything done on the day starts afresh, and nothing leaves the device.
 - **Medication checks (SDCEP).** Extraction, and Unscheduled care when an extraction or incision and drainage is done, ask about anticoagulants or antiplatelets and antiresorptive or antiangiogenic drugs. Follow-up questions appear only when they apply, and the SDCEP advice and MRONJ risk group go into the note. The procedure's bleeding risk is suggested from the technique and number of teeth; adjacent teeth are flagged to check the wound size. Both are also ready-made blocks for your own templates. They summarise SDCEP; check the full guidance.
 
+## Tooth wear
+
+A history and examination proforma for tooth wear (Assess group):
+
+- **History:** complaint and the patient's wishes; acidic food, drink and medicines with how often and when they are taken; reflux, vomiting and saliva; grinding, brushing and habits.
+- **Examination:** distribution, findings by tooth, worst occlusal or incisal grade (TWES 2.0), sensitivity, and a BEWE grid that adds up the total and shows the risk level and actions from the BEWE paper (Bartlett, Ganss and Lussi, 2008). Occlusion and space to restore, records, radiographs.
+- **Diagnosis:** main causes are starred from the history and findings, severity from the TWES grade, and the monitoring interval from the BEWE risk level. The clinician picks; nothing is chosen automatically.
+- **Discussion:** explanations, advice and options drafted from Delivering Better Oral Health (chapter 7) and the European consensus statement on severe tooth wear (Loomans et al. 2017), each suggested by the matching history answer and written only when accepted.
+
 ## Notile Chart
 
 Palmer dental charting and six-point pocket charting (6PPC). Charts existing and planned work, caries depth, root caries, fixed and removable prosthodontics, mixed dentition and retained primary teeth, then builds a copy-paste note and a chart image.

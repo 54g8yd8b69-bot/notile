@@ -842,6 +842,48 @@ const avul=s=>tmHas(s,'tdisp','Avulsion');
 const mins=x=>{const n=parseFloat(String(x||'').replace(',','.'));return isNaN(n)?null:n};
 function eatTxt(s){const d=mins(s.adry),m=mins(s.amed);if(d===null&&m===null)return '';const t=(d||0)+(m||0);return `${t} min (dry ${d??0} + ${m??0} in ${s.astore&&s.astore!=='Dry'?s.astore.toLowerCase():'medium'})`}
 // ---------- templates ----------
+// ---------- Tooth wear assessment ----------
+// BEWE: Bartlett, Ganss and Lussi 2008 (worst surface per sextant scored 0-3; risk level from the total, cut-offs
+// as published, which its authors proposed for review). Worst occlusal / incisal grade: TWES 2.0 (Wetselaar et al.
+// 2020). Severe and pathological wear: European consensus statement (Loomans et al. 2017). Advice: Delivering
+// Better Oral Health, chapter 7.
+const BEWE_RISK=[[2,'none','Routine maintenance and observation. Repeat BEWE every 3 years.','3 years'],
+  [8,'low','Oral hygiene and diet assessment with advice, then routine maintenance and observation. Repeat every 2 years.','2 years'],
+  [13,'medium','Oral hygiene and diet assessment with advice. Identify the main causes and plan how to remove them; consider fluoride or other measures to strengthen the tooth surfaces. Ideally avoid restorations, and monitor with study casts, photographs or silicone impressions. Repeat every 6–12 months.',['6 months','12 months']],
+  [18,'high','As for medium risk: ideally avoid restorations and monitor; if the wear progresses severely, consider restorations. Repeat every 6–12 months.',['6 months','12 months']]];
+function beweSum(v){v=Array.isArray(v)?v:[];const sc=v.filter(x=>/^[0-3]$/.test(x)).map(Number),done=v.filter(x=>x).length;
+  if(!sc.length)return null;const n=sc.reduce((a,b)=>a+b,0),r=done===6?BEWE_RISK.find(x=>n<=x[0]):null;
+  return {n,done,excl:v.filter(x=>x==='X').length,risk:r?r[1]:'',adv:r?r[2]:'',mon:r?r[3]:''}}
+const beweNote=s=>{const v=Array.isArray(s.bewe)?s.bewe:[];if(!v.some(x=>x))return '';const b=beweSum(v),g=`${v.slice(0,3).map(x=>x||'-').join(' ')} / ${v.slice(3).map(x=>x||'-').join(' ')}`;
+  if(!b)return g;const ex=b.excl?`; ${b.excl} sextant${b.excl>1?'s':''} not scored (no teeth)`:'';
+  return `${g} (total ${b.n}${b.risk?`, ${b.risk} risk`:`; ${6-b.done} of 6 sextants still to score`}${ex})`};
+function beweHtml(s){const b=beweSum(s.bewe);
+  if(!b)return '<p class="sub">Score the worst surface in each sextant (buccal, occlusal or incisal, lingual or palatal): 0 no erosive wear; 1 initial loss of surface texture; 2 distinct defect, hard tissue lost from less than half the surface; 3 hard tissue lost from half the surface or more. Leave out third molars unless they replace a second molar. Score a single remaining tooth with the next sextant; X for a sextant with no teeth.</p>';
+  return `<div class="pdres"><b>BEWE total ${b.n}${b.risk?` · ${b.risk} risk`:''}</b><span>${b.risk?esc(b.adv):`${6-b.done} of 6 sextants still to score.`}</span><small>Risk levels and actions from the BEWE paper (Bartlett, Ganss and Lussi, 2008).</small></div>`}
+const TWES=['0 – no visible wear','1 – wear within enamel','2 – dentine exposed, crown height lost ≤1/3','3 – crown height lost >1/3 but <2/3','4 – crown height lost ≥2/3'];
+const WSEV=['No significant wear','Mild (enamel only)','Moderate (dentine exposed, crown height lost ≤1/3)','Severe (dentine exposed, crown height lost ≥1/3)'];
+const WPAT=['Palatal surfaces of upper anteriors smooth and glazed','Labial / buccal surfaces flattened or concave','Occlusal cupping','Restorations standing proud','Flat facets matching opposing teeth','Incisal edges thin, chipped or translucent','Cervical lesions','Dentine exposed','Pulp visible through dentine'];
+const WDX=['Erosion – extrinsic (diet, drinks, medicines)','Erosion – intrinsic (reflux, vomiting)','Attrition (grinding, clenching)','Abrasion (brushing, habits)','Multifactorial','Cause unclear'];
+const wSome=(s,id,none=[])=>Array.isArray(s[id])&&s[id].some(x=>!none.includes(x));
+const acidOn=s=>wSome(s,'acid',['None reported']);
+const refluxOn=s=>wSome(s,'gord',['None'])||(!!s.gorddx&&s.gorddx!=='None');
+const bruxOn=s=>wSome(s,'brux',['None reported']);
+const habitOn=s=>wSome(s,'habit',['None']);
+const dryOn=s=>wSome(s,'dry',['No dry mouth']);
+const wPat=(s,k)=>!!s.wpat&&!Array.isArray(s.wpat)&&s.wpat[k]!==undefined;
+// a star on each cause the history or the pattern points to; the clinician decides
+function wearSug(s){const a=[];
+  if(acidOn(s)||wSome(s,'acmed'))a.push(WDX[0]);
+  if(refluxOn(s)||s.vom==='Yes'||wPat(s,WPAT[0]))a.push(WDX[1]);
+  if(bruxOn(s)||wPat(s,WPAT[4]))a.push(WDX[2]);
+  if(['Hard brush','Scrubbing technique','Whitening or high-abrasive toothpaste'].some(o=>has(s,'brush',o))||habitOn(s))a.push(WDX[3]);
+  if(a.length>1)a.push(WDX[4]);return a}
+const wearSev=s=>{const i=TWES.indexOf(s.twes);return i<0?[]:[WSEV[Math.min(i,3)]]};
+const wearMon=s=>{const b=beweSum(s.bewe);return b&&b.mon?[].concat(b.mon):[]};
+const wearFind=s=>{const b=beweSum(s.bewe),p=[];
+  if(s.wsev&&s.wsev!=='No significant wear')p.push(s.wsev.replace(/ \(.*/,'').toLowerCase()+' wear');
+  if(s.wpath)p.push(/^Pathological/.test(s.wpath)?'considered pathological':'in keeping with age');
+  if(b&&b.risk)p.push(`BEWE total ${b.n} (${b.risk} risk)`);return p.length?': '+p.join(', '):''};
 const T=[
 {g:'Assess',id:'exam',name:'New patient / review',sections:[
  {t:'History',f:[...MH,
@@ -1115,6 +1157,66 @@ const T=[
       S('hist','After history',['No relevant factor identified','One or more factors identified','Assessment incomplete'],{sug:histSug}),
       X('mhxd','Relevant medical history / medication',{area:true})]},
     ...Array.from({length:MAXT},(_,i)=>tooth(i)).flat()]}})(),
+{g:'Assess',id:'wear',name:'Tooth wear',sections:[
+ {t:'Presenting complaint',f:[...MH,
+  S('wvis','This visit',['New assessment','Monitoring review'],{def:'New assessment'}),
+  M('wco','Complaint',['Sensitivity','Appearance','Teeth getting shorter','Sharp or rough edges','Chipping or fractures','Pain','Difficulty eating','No complaint – noticed at examination']),
+  X('wcop','In the patient’s words',{ph:'e.g. “my front teeth look shorter and see-through”'}),
+  X('wdur','Duration',{short:true,ph:'e.g. 2 years'}),
+  S('wprog','Patient feels the wear is',['Getting worse','Stable','Unsure']),
+  X('wwish','Concerns and wishes',{area:true,ph:'appearance, comfort, keeping teeth, time and cost'}),
+  X('wprev','Previous treatment for wear',{ph:'e.g. composite build-ups 2021, night guard'})]},
+ {t:'Diet and drinks',f:[
+  M('acid','Acidic food and drink',['Carbonated drinks (including diet / zero)','Fruit juice or smoothies','Squash or cordial','Sports or energy drinks','Fruit or herbal teas','Hot water with lemon','Wine, cider or alcopops','Citrus or acidic fruit','Vinegar, pickles or fruit sauces','Acidic sweets','None reported']),
+  S('acfr','Acidic intakes a day',['1–2','3–4','5 or more'],{when:acidOn,compact:true}),
+  S('actime','Mostly taken',['With meals','Between meals','Both'],{when:acidOn}),
+  M('achab','Drinking habits',['Sips over long periods','Swishes or holds in the mouth','Drinks at night or in bed','Drinks hot acidic drinks','Uses a straw'],{when:acidOn}),
+  M('acmed','Acidic medicines and other sources',['Chewable vitamin C','Effervescent tablets','Aspirin','Iron preparation','Asthma inhaler','Home whitening','Wine tasting or acid at work','Regular swimming']),
+  X('dietn','Diet notes',{ph:'e.g. 1 litre diet cola a day, sipped at desk'})]},
+ {t:'Reflux, vomiting and saliva',f:[
+  M('gord','Reflux symptoms',['None','Heartburn','Acid or sour taste','Regurgitation','Hoarse voice or chronic cough','Worse lying down']),
+  S('gorddx','Reflux diagnosis',['None','GORD diagnosed','Hiatus hernia','Under investigation']),
+  X('gordrx','Reflux medication',{when:refluxOn,ph:'e.g. omeprazole 20 mg once daily'}),
+  S('vom','Recurrent vomiting',['No','Yes','Not discussed']),
+  M('vomc','Related to',['Pregnancy','Alcohol','Medication or chemotherapy','Eating disorder','Other'],{when:s=>s.vom==='Yes'}),
+  M('dry','Saliva',['No dry mouth','Dry mouth reported','Saliva-reducing medication','Head and neck radiotherapy','Sjögren’s','Intense sport or exercise'])]},
+ {t:'Grinding, brushing and habits',f:[
+  M('brux','Grinding and clenching',['None reported','Grinds at night (partner reports)','Wakes with jaw ache or headache','Clenches in the day','Stress reported','Has a splint or night guard']),
+  M('brush','Brushing',['Manual brush','Powered brush','Hard brush','Scrubbing technique','Brushes straight after acidic food or drink','Brushes more than twice a day','Whitening or high-abrasive toothpaste']),
+  M('habit','Habits',['None','Nail biting','Chewing pens or objects','Opening things with teeth','Hair grips or pins','Oral piercing'])]},
+ {t:'Examination',f:[
+  M('weo','Extra-oral',['NAD','Masseter enlargement','TMJ or muscle tenderness','Reduced lower face height'],{def:['NAD']}),
+  M('wst','Soft tissues',['NAD','Linea alba','Scalloped tongue','Dry mucosa'],{def:['NAD']}),
+  S('wdist','Distribution',['Localised','Generalised']),
+  TM('wpat','Findings',WPAT,[]),
+  S('twes','Worst occlusal / incisal wear (TWES)',TWES),
+  S('wact','Activity',['Looks active (clean, sharp margins, sensitive)','Looks inactive (stained, rounded)','Unclear'],{gapSkip:()=>true}),
+  S('wsens','Sensitivity',['None','To cold or air on worn teeth','Spontaneous pain']),
+  X('wsenst','Sensibility tests',{ph:'e.g. UR1 UL1 positive to cold'}),
+  {id:'bewe',label:'BEWE',type:'bpe',opts:['','0','1','2','3','X'],noteFn:beweNote},
+  {id:'beweinfo',type:'info',label:'',note:()=>'',html:beweHtml},
+  X('wexn','Other findings',{area:true,ph:'caries, existing restorations, cracks'})]},
+ {t:'Occlusion and space',f:[
+  S('wrcp','RCP to ICP slide',['None','Slide – see notes','Not assessed']),
+  S('wag','Lateral guidance',['Canine guidance','Group function','Flat, no clear guidance','Not assessed']),
+  S('wspace','Space to restore worn teeth',['Space available (uncompensated)','Limited space (partly compensated)','No space (compensated: teeth have over-erupted)']),
+  N('wfws','Freeway space',{unit:' mm'}),
+  N('wdisp','Upper incisor display at rest',{unit:' mm'}),
+  X('wocc','Occlusal notes',{area:true})]},
+ {t:'Records',f:[
+  M('wrec','Records taken',['Clinical photographs','Intraoral scan','Study models','Silicone index for monitoring','Shade taken']),
+  S('diary','Diet diary',['Not needed','Issued today','Returned and reviewed'])]},
+ {t:'Radiographs',f:RAD},
+ {t:'Diagnosis',f:[
+  M('wdx','Main cause',WDX,{sug:wearSug,sugWhy:()=>'★ suggested from the history and findings'}),
+  S('wsev','Severity',WSEV,{sug:wearSev,sugWhy:()=>'★ from the TWES grade'}),
+  S('wpath','Physiological or pathological',['Physiological (typical for age, no problems)','Pathological (atypical for age, or causing symptoms or concern)']),
+  {id:'wdefs',type:'info',label:'',note:()=>'',html:()=>'<p class="sub">Severe wear: dentine exposed and a third or more of the clinical crown lost. Pathological wear: unusual for the patient’s age, or causing pain, discomfort, problems eating or concern about appearance. Severe wear is not always pathological, and pathological wear is not always severe (European consensus statement, Loomans et al. 2017).</p>'},
+  X('wdxn','Diagnosis notes',{area:true})]},
+ {t:'Treatment plan',f:[
+  M('wplan','Plan',['Prevention and monitoring','Diet diary review','Night guard / occlusal splint','Desensitising treatment','Composite additions','Composite build-ups with space creation','Indirect restorations']),
+  S('wmon','Monitor wear in',['6 months','12 months','2 years','3 years'],{sug:wearMon,sugWhy:()=>'★ from the BEWE risk level'})]}
+]},
 {g:'Restorative',id:'direct',name:'Direct restoration',sections:[
  {t:'Pre-op',f:[...MH,TH(),
   S('mat','Material',['Composite','Genial injection moulding','Amalgam','GIC','RMGIC'],{def:'Composite'}),
@@ -2245,6 +2347,35 @@ DISC.emerg.f.unshift(D('dcond','Condition explained',[
 dItems('exam','dexp',[
   I('Diabetes and gum disease','Link between diabetes and gum disease explained: poorer blood sugar control raises the risk and slows the response to treatment.',{rel:s=>has(s,'pdrf','Diabetes'),sug:s=>has(s,'pdrf','Diabetes')}),
   I('Jaw joint (TMD)','Jaw joint findings explained. Self-care advised: soft diet, resting the jaw, avoiding chewing gum, and local heat or ice; review if symptoms persist.',{rel:s=>Array.isArray(s.tmj)&&s.tmj.some(x=>x!=='NAD'),sug:s=>has(s,'tmj','Tender on palpation')||has(s,'tmj','Limited opening')})]);
+// --- Tooth wear: advice drafted from Delivering Better Oral Health (chapter 7) and the European consensus statement
+DISC.wear={after:'Treatment plan',f:[
+  D('dexp','Explained',[
+    I('Tooth wear','Tooth wear explained: gradual loss of tooth surface from acid (erosion), teeth grinding against each other (attrition) and brushing or habits (abrasion), usually from more than one cause.',{sug:()=>true}),
+    I('Findings',s=>`Findings explained${wearFind(s)}.`,{sug:s=>!!(s.wsev||s.wpath)}),
+    I('Lost tissue','Explained that worn tooth tissue does not grow back; the aim is to slow or stop the wear and protect what is left.'),
+    I('Monitoring','Explained that the wear will be recorded with photographs, scans or models and compared over time before deciding whether restorations are needed.',{sug:s=>has(s,'wplan','Prevention and monitoring')})]),
+  D('dadv','Advice given',[
+    I('Acids at mealtimes','Advised to keep acidic food and drinks to mealtimes, and to swap between-meal drinks for water, milk, or unsweetened tea or coffee.',{sug:acidOn}),
+    I('Drinking habits','Advised not to sip acidic drinks over long periods, swish or hold them in the mouth, or drink them at night.',{sug:s=>['Sips over long periods','Swishes or holds in the mouth','Drinks at night or in bed'].some(o=>has(s,'achab',o))}),
+    I('Acidic medicines','Advised to ask their pharmacist or GP about non-acidic alternatives, such as swallowable rather than chewable vitamin C.',{sug:s=>['Chewable vitamin C','Effervescent tablets','Aspirin','Iron preparation'].some(o=>has(s,'acmed',o))}),
+    I('Brushing','Advised to brush twice daily with a fluoride toothpaste, using a soft to medium brush and a gentle technique, and to avoid whitening or high-abrasive toothpaste.',{sug:s=>['Hard brush','Scrubbing technique','Whitening or high-abrasive toothpaste','Brushes more than twice a day'].some(o=>has(s,'brush',o))}),
+    I('After vomiting','Advised after vomiting to rinse with water, not to brush straight away, and to apply fluoride toothpaste with a finger or use a fluoride mouthrinse.',{rel:s=>s.vom==='Yes',sug:s=>s.vom==='Yes'}),
+    I('Reflux','Possible link between reflux and the wear explained; advised to see their GP about the reflux symptoms.',{sug:refluxOn}),
+    I('Support','Discussed sensitively; patient encouraged to seek support through their GP.',{rel:s=>has(s,'vomc','Eating disorder'),sug:s=>has(s,'vomc','Eating disorder')}),
+    I('Grinding','Grinding and clenching discussed, including the part stress can play; a night guard can help protect the teeth.',{sug:bruxOn}),
+    I('Habits','Advised to stop using the teeth as tools and to stop the habits identified.',{rel:habitOn,sug:habitOn}),
+    I('Piercing','Advised to consider removing the oral piercing.',{rel:s=>has(s,'habit','Oral piercing'),sug:s=>has(s,'habit','Oral piercing')}),
+    I('Dry mouth','Dry mouth advice given: frequent sips of water, saliva substitutes, and sugar-free, non-acidic products.',{sug:dryOn}),
+    I('Stannous fluoride toothpaste','Stannous fluoride toothpaste suggested as an extra protective measure.'),
+    I('Diet diary','Diet diary given to fill in over several days, including a weekend, and bring to the next visit.',{sug:s=>s.diary==='Issued today'})]),
+  D('dopt','Options discussed',[
+    I('Prevent and monitor','Prevention and monitoring without restorations for now; restorations are best delayed while the wear is controlled.',{sug:s=>has(s,'wplan','Prevention and monitoring')}),
+    I('Night guard','Night guard (occlusal splint) to protect the teeth from grinding; it needs wearing as advised and replacing when worn.',{sug:s=>has(s,'wplan','Night guard / occlusal splint')}),
+    I('Composite additions','Adding tooth-coloured composite to the worn surfaces: little or no drilling and repairable, but it can chip, stain or wear and will need maintenance.',{sug:s=>has(s,'wplan','Composite additions')||has(s,'wplan','Composite build-ups with space creation')}),
+    I('Space creation','Where there is no room to add material, the build-ups are placed slightly high so some teeth are briefly out of contact; the bite usually settles back into contact over weeks to months.',{sug:s=>has(s,'wplan','Composite build-ups with space creation')}),
+    I('Indirect restorations','Crowns or onlays: more durable on heavily worn back teeth, but they need more tooth preparation, cost more and can affect the nerve of the tooth.',{sug:s=>has(s,'wplan','Indirect restorations')}),
+    I('No treatment','No treatment: the wear may continue, with more sensitivity, shorter teeth and more complex treatment later.')]),
+  X('pq','Patient questions',{ph:'questions asked and how they were answered'})]};
 // --- every template: understanding and questions
 Object.keys(DISC).forEach(tid=>dMore(tid,[D('dund','Understanding and questions',[
   I('Chance to ask questions','Patient given the opportunity to ask questions, and these were answered.',{sug:()=>true}),
@@ -2582,7 +2713,7 @@ function fieldHTML(f,s){
     return `<div class="field" data-field="${f.id}"><span class="lbl">${f.label}</span><button type="button" class="toothbtn${v.length?' has':''}" id="${fid}" data-tf="${f.id}">${v.length?esc(toothTxt(v)):'Select tooth'}</button></div>`;
   }
   if(f.type==='bpe'){
-    const opts=['','0','1','2','3','4','0*','1*','2*','3*','4*','X'];
+    const opts=f.opts||['','0','1','2','3','4','0*','1*','2*','3*','4*','X'];
     const c=`<div class="bpe">${[0,1,2,3,4,5].map(i=>`<select id="${fid}-${i}" data-bpe="${i}" data-f="${f.id}" aria-label="Sextant ${['UR','UA','UL','LR','LA','LL'][i]}">${opts.map(o=>`<option ${v[i]===o?'selected':''} value="${o}">${o||'–'}</option>`).join('')}</select>`).join('')}<span class="cap">UR · UA · UL / LR · LA · LL</span></div>`;
     return `<div class="field" data-field="${f.id}"><span class="lbl">${f.label}</span>${c}</div>`;
   }
@@ -2615,7 +2746,7 @@ function sync(){
         el.querySelectorAll('.chip').forEach(c=>{const r=!ok||ok.includes(c.dataset.o);c.hidden=!r;if(!r){const v=s[f.id];if(Array.isArray(v)&&v.includes(c.dataset.o)){s[f.id]=v.filter(x=>x!==c.dataset.o);c.setAttribute('aria-pressed','false')}else if(v===c.dataset.o){s[f.id]='';c.setAttribute('aria-pressed','false')}}});
         if(f.id==='canals')el.querySelector('.sgh').textContent=ok?`showing canals for ${(s.tooth||[]).join(', ')}`:''}
       if(f.sug&&el){const sg=f.sug(s);el.querySelectorAll('.chip').forEach(c=>c.classList.toggle('sg',sg.includes(c.dataset.o)));
-        el.querySelector('.sgh').textContent=sg.length?(f.sugWhy?f.sugWhy(s):`★ suggested for ${(s.tooth||[]).join(', ')}`):''}});
+        el.querySelector('.sgh').textContent=sg.length?(f.sugWhy?f.sugWhy(s):`★ suggested${(s.tooth||[]).length?` for ${s.tooth.join(', ')}`:''}`):''}});
     const card=document.querySelector(`[data-sec="${i}"]`); if(card) card.hidden=!any;
   });
   const es=edS(),ed=typeof es.__ed==='string',note=ed?es.__ed:build(),out=$('out');if(out.value!==note&&document.activeElement!==out){const was=out.value;out.value=note;if(was&&!ed){out.classList.remove('flash');void out.offsetWidth;out.classList.add('flash')}}$('edbar').hidden=!ed;fitOut();fillSecs();updateSetLink();saveDraft();
