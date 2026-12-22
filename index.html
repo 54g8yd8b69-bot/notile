@@ -432,6 +432,7 @@ dialog.ccdlg[open]{display:flex;flex-direction:column}
 .mode button{font:inherit;font-size:.88rem;font-weight:500;border:0;background:none;color:var(--fg);padding:7px 14px;min-height:38px;cursor:pointer}
 .mode button+button{border-left:1px solid var(--line)}
 .mode button[aria-pressed="true"]{background:var(--tab-on);color:var(--tab-on-fg);font-weight:700}
+.field>.mode{align-self:flex-start}
 html[data-setting="practice"] .cbar.hosp{display:none}
 .tgrp[hidden],.tab[hidden],.visit[hidden]{display:none!important}
 .tab.inv:not([aria-selected="true"]){border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
@@ -620,7 +621,19 @@ const M=(id,label,options,o={})=>({id,label,type:'multi',options,...o});
 const X=(id,label,o={})=>({id,label,type:'text',...o});
 const N=(id,label,o={})=>({id,label,type:'num',...o});
 const B=(id,label)=>({id,label,type:'bpe'});
-// British Endodontic Society diagnostic terms (A guide to good endodontic practice, 2022)
+// Two sets of diagnostic terms, switched in the form and remembered on this device:
+// BES = British Endodontic Society, A guide to good endodontic practice (2022)
+// AAE = American Association of Endodontists consensus conference terminology (J Endod 2009;35:1634)
+const DXT={
+  BES:{dx:['Reversible pulpitis','Irreversible pulpitis','Pulp necrosis'],
+    pdx:['Transient apical periodontitis','Symptomatic apical periodontitis','Asymptomatic apical periodontitis','Chronic apical abscess','Acute apical abscess','Condensing osteitis']},
+  AAE:{dx:['Normal pulp','Reversible pulpitis','Symptomatic irreversible pulpitis','Asymptomatic irreversible pulpitis','Pulp necrosis','Previously treated','Previously initiated therapy'],
+    pdx:['Normal apical tissues','Symptomatic apical periodontitis','Asymptomatic apical periodontitis','Acute apical abscess','Chronic apical abscess','Condensing osteitis']}};
+const DXKEY='notileDxTerms';let DXSET='BES';try{if(localStorage.getItem(DXKEY)==='AAE')DXSET='AAE'}catch(e){}
+// edits made in Adjust template are kept apart for each set
+const optKey=f=>f.terms&&DXSET!=='BES'?`${f.id}@${DXSET}`:f.id;
+const offList=s=>allF(cur).filter(f=>f.terms&&s[f.id]&&!f.options.includes(s[f.id])).map(f=>s[f.id]);
+const dxSwitch=s=>{const o=offList(s);return `<span class="lbl">Diagnosis terms</span><div class="mode" role="group" aria-label="Diagnosis terms">${[['AAE','American Association of Endodontists, 2009'],['BES','British Endodontic Society, 2022']].map(([k,n])=>`<button type="button" data-dxset="${k}" aria-pressed="${k===DXSET}" title="${n}">${k}</button>`).join('')}</div>${o.length?`<p class="sub">${o.map(x=>`“${esc(x)}”`).join(' and ')} ${o.length>1?'are':'is'} not on the ${DXSET} list. Kept in the note until you pick a replacement.</p>`:''}`};
 const poTaken=s=>s.obt==='Obturated'&&s.porad==='Taken';
 const OQ_EXT=['Within working length','Underextended','Overextended'],OQ_COMP=['Well compacted','Voids'];
 // coronal seal sentence for the endo note
@@ -656,10 +669,11 @@ const ODX_G={
   'Denture problem':['A sudden or recent change in fit can be a sign of stroke or malignancy. If you suspect cancer, refer on the urgent suspicion of cancer pathway. A temporary reline can help meanwhile.',[['SDCEP acute dental problems',MADP+'ill-fitting-or-loose-dentures/'],['Oral Health Foundation adhesives','https://www.dentalhealth.org/dentureadhesives']]]};
 const odxBox=s=>`<div class="pdres">${ODX.filter(d=>odxOf(s).includes(d)).map(d=>`<b>${esc(d)}</b><small>${esc(ODX_G[d][0])}</small><small>${ODX_G[d][1].map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' · ')}</small>`).join('')}</div>`;
 const ODX_F=()=>[M('odx','Other diagnosis',ODX),{id:'odxg',type:'info',label:'Guideline check',when:s=>odxOf(s).length>0,html:odxBox,note:()=>''}];
-const BES_DX=[
-  S('dx','Pulpal diagnosis',['Reversible pulpitis','Irreversible pulpitis','Pulp necrosis']),
-  S('pdx','Periapical diagnosis',['Transient apical periodontitis','Symptomatic apical periodontitis','Asymptomatic apical periodontitis','Chronic apical abscess','Acute apical abscess','Condensing osteitis'])];
-const dxTxt=s=>[...[s.dx,s.pdx].filter(Boolean).map(x=>x.toLowerCase()),...odxOf(s).map(x=>ODX_TXT[x]||x.toLowerCase())].join(' with ');
+const DX_F=()=>[{id:'dxset',type:'info',label:'Diagnosis terms',html:dxSwitch,note:()=>''},
+  {...S('dx','Pulpal diagnosis',DXT.BES.dx),terms:'dx'},{...S('pdx','Periapical diagnosis',DXT.BES.pdx),terms:'pdx'}];
+// AAE treatment-history terms need a noun to read properly inside a sentence
+const DX_TXT={'Previously treated':'previously root-treated tooth','Previously initiated therapy':'previously started root canal treatment'};
+const dxTxt=s=>[...[s.dx,s.pdx].filter(Boolean).map(x=>DX_TXT[x]||x.toLowerCase()),...odxOf(s).map(x=>ODX_TXT[x]||x.toLowerCase())].join(' with ');
 
 const TH=(id='tooth',label='Tooth')=>({id,label,type:'teeth'});
 // TM: tapping a finding opens the tooth chart for it; 'none' options are plain toggles
@@ -1132,7 +1146,7 @@ const T=[
   M('other','Other',['Sinus present','Localised swelling','Deep pocket','Crack visible','Bite test positive'])]},
  {t:'Radiographs',f:RAD},
  {t:'Diagnosis',f:[
-  ...BES_DX,
+  ...DX_F(),
   ...ODX_F(),
   X('dxn','Diagnosis notes')]},
  {t:'Treatment',f:[
@@ -1523,7 +1537,7 @@ const T=[
 ]},
 {g:'Restorative',id:'endo',name:'Endodontics',sections:[
  {t:'Pre-op',f:[...MH,TH(),
-  ...BES_DX,
+  ...DX_F(),
   S('visit','Visit',['First stage','Obturation','Single visit','Retreatment'],{def:'First stage'}),
   CONSENT]},
  {t:'Anaesthesia & isolation',f:[...LA(),...ISO(['Rubber dam','OpalDam'])]},
@@ -1787,7 +1801,7 @@ function clData(s){const src=clSrc(),D={src,dx:[],opt:[],nt:false,optLbl:false,p
   const push=(a,x)=>{if(x&&!a.includes(x))a.push(x)};
   src.ts.forEach(t=>{const st=state[t.id]||{},c=cur;cur=t;try{
     allF(t).forEach(f=>{if(f.when&&!f.when(st))return;
-      if(/^(dx|pdx|odx|tdx|pdres|dx_\d)$/.test(f.id)){const v=val(f,st);if(v)push(D.dx,v.replace(/\n– /g,'; ').replace(/^– /,'').replace(/^TMD\b|(?<=, )TMD\b/,'Jaw joint and muscle pain (TMD)'))}
+      if(/^(dx|pdx|odx|tdx|pdres|dx_\d)$/.test(f.id)){const v=val(f,st);if(v)push(D.dx,v.replace(/\n– /g,'; ').replace(/^– /,'').replace(/^TMD\b|(?<=, )TMD\b/,'Jaw joint and muscle pain (TMD)').replace(/^Previously treated\b/,'Previously root-treated tooth').replace(/^Previously initiated therapy\b/,'Root canal treatment previously started'))}
       if(f.id==='dben'&&f.type==='multi'){(Array.isArray(st.dben)?st.dben:[]).forEach(v=>push(D.ben,String(v).replace(/([^.])$/,'$1.')));const ex=other(f,st);if(ex)push(D.ben,ex.replace(/([^.])$/,'$1.'));return}
       if(f.type!=='disc'||!/^(dopt|dproc|dben|drisk|dexpect)$/.test(f.id))return;
       const on=f.items.filter(it=>(st[f.id]||[]).includes(it.k)&&(!it.rel||it.rel(st))),ex=other(f,st);
@@ -1872,7 +1886,7 @@ T.push({g:'Practice',id:'pcare',name:'Urgent care',practice:true,sections:[
   S('sens','Sensibility (cold)',['Positive, normal','Exaggerated','Lingering','Negative','Not tested']),
   M('other','Other',['Sinus present','Localised swelling','Deep pocket','Crack visible','Bite test positive'])]},
  {t:'Radiographs',f:RAD},
- {t:'Diagnosis',f:[...BES_DX,...ODX_F(),X('dxn','Diagnosis notes')]},
+ {t:'Diagnosis',f:[...DX_F(),...ODX_F(),X('dxn','Diagnosis notes')]},
  {t:'Treatment',f:[
   M('tx','Treatment today',['Pulp extirpation','Pulpotomy','Temporary dressing','Extraction','Incision and drainage','Irrigation + Alvogyl','Irrigation under operculum','Crown or bridge recemented','Sharp edge smoothed','Desensitising agent applied','Denture eased','Occlusal adjustment','Advice only']),
   ...AC(pcTx('Extraction','Incision and drainage'),emergRisk),
@@ -1974,8 +1988,8 @@ emerg:{after:'Diagnosis',f:[
   D('dopt','Options discussed',[
     I('Explain diagnosis',s=>`Diagnosis explained${dxTxt(s)?` (${dxTxt(s)})`:''} for ${tn(s)}.`,{sug:()=>true}),
     I('No treatment','No treatment: symptoms may continue or worsen, with risk of infection spreading.'),
-    I('Restoration','Restoration, if the pulp can recover.',{rel:s=>!s.dx||s.dx==='Reversible pulpitis'}),
-    I('RCT',s=>`Root canal treatment to keep ${tn(s)}, over one or more visits, with a crown or onlay usually needed afterwards.`,{rel:s=>(!s.dx&&!s.pdx)||/Irreversible|necrosis/.test(s.dx||'')||!!s.pdx}),
+    I('Restoration',s=>s.dx==='Normal pulp'?'Restoration of the tooth.':'Restoration, if the pulp can recover.',{rel:s=>!s.dx||s.dx==='Reversible pulpitis'||s.dx==='Normal pulp'}),
+    I('RCT',s=>`Root canal ${s.dx==='Previously treated'?'re-treatment':'treatment'} to keep ${tn(s)}, over one or more visits, with a crown or onlay usually needed afterwards.`,{rel:s=>(!s.dx&&!s.pdx)||/irreversible|necrosis|^Previously/i.test(s.dx||'')||(!!s.pdx&&s.pdx!=='Normal apical tissues')}),
     I('Extraction',s=>`Extraction of ${tn(s)}, with options to replace the gap.`),
     I('Referral','Referral for specialist care.'),
     I('Temporary today',"Today's treatment is temporary to manage symptoms; definitive treatment is still needed."),
@@ -2856,7 +2870,8 @@ function applyShared(){T.forEach(t=>t.sections.forEach(sec=>sec.f.forEach(f=>{co
   if(sh&&!own)f.options=[...sh.opts,...f._o.filter(o=>MLLOCK.includes(o)&&!sh.opts.includes(o))];
   const d=sh&&sh.def&&f.options.includes(sh.def)?sh.def:f._d0;if(d===undefined)delete f.def;else f.def=d})))}
 function applyCustom(){applyLayout();applyOwn();applyShared()}
-function applyOwn(){T.forEach(t=>t.sections.forEach(sec=>sec.f.forEach(f=>{const c=(CUSTOM[t.id]||{})[f.id];
+function applyOwn(){T.forEach(t=>t.sections.forEach(sec=>sec.f.forEach(f=>{const c=(CUSTOM[t.id]||{})[optKey(f)];
+  if(f.terms)f._o=[...DXT[DXSET][f.terms]];
   if(f._o)f.options=c&&c.opts?[...c.opts]:[...f._o];
   if(f._i)f.items=c&&c.items?c.items.map(x=>{const o=x.o&&f._i.find(i=>i.k===x.o);return o?{...o,k:x.k,t:x.t==null?o.t:x.t,_ok:x.o}:{k:x.k,t:x.t||x.k}}):f._i.map(x=>({...x,_ok:x.k}))})))}
 applyCustom();
@@ -2922,7 +2937,7 @@ function renderForm(){
 function fieldHTML(f,s){
   const v=s[f.id], fid=`${cur.id}-${f.id}`;
   if(f.type==='single'||f.type==='multi'){
-    const c=`<div class="chips${f.compact?' compact':''}" role="group" aria-label="${esc(f.label)}">${f.options.map((o,i)=>{const on=f.type==='multi'?(v||[]).includes(o):v===o;const cc=f.col&&ISOC[f.col(o)],sc=f.id==='fsys'?SYSCLS[o]:/^cone_/.test(f.id)?SYSCLS[f.id.slice(5)]:'';return `<button type="button" class="chip ${f.type}${cc?' fc':''}${sc?' '+sc:''}"${cc?` style="--fc:${cc[0]};--fk:${cc[1]};--fb:${cc[2]||cc[0]}" title="${f.col(o)}"`:''} aria-pressed="${on}" data-f="${f.id}" data-o="${esc(o)}">${f.labelFn?f.labelFn(o,s):esc(f.labels?f.labels[i]:o)}</button>`}).join('')}</div>`;
+    const c=`<div class="chips${f.compact?' compact':''}" role="group" aria-label="${esc(f.label)}">${(f.terms&&v&&!f.options.includes(v)?[...f.options,v]:f.options).map((o,i)=>{const on=f.type==='multi'?(v||[]).includes(o):v===o;const cc=f.col&&ISOC[f.col(o)],sc=f.id==='fsys'?SYSCLS[o]:/^cone_/.test(f.id)?SYSCLS[f.id.slice(5)]:'';return `<button type="button" class="chip ${f.type}${cc?' fc':''}${sc?' '+sc:''}"${cc?` style="--fc:${cc[0]};--fk:${cc[1]};--fb:${cc[2]||cc[0]}" title="${f.col(o)}"`:''} aria-pressed="${on}" data-f="${f.id}" data-o="${esc(o)}">${f.labelFn?f.labelFn(o,s):esc(f.labels?f.labels[i]:o)}</button>`}).join('')}</div>`;
     return `<div class="field" data-field="${f.id}"><span class="lbl">${f.label}${f.type==='multi'?' <small>(any)</small>':''} <span class="sgh"></span></span>${c}${f.noOth?'':otherBox(f,s)}</div>`;
   }
   if(f.type==='disc'){
@@ -2973,6 +2988,7 @@ function sync(){
           return `<div class="wlr"><span class="wlc">${esc(c)}</span><input type="text" inputmode="decimal" id="${id}-z" data-wlc="${esc(c)}" data-wlk="z" value="${esc(r.z||'')}" placeholder="mm" aria-label="${esc(c)} 0 reading, mm"><input type="text" inputmode="decimal" id="${id}-wl" data-wlc="${esc(c)}" data-wlk="wl" value="${esc(r.wl||'')}" placeholder="mm" aria-label="${esc(c)} working length, mm">${mafCell(s,c,r,id)}<input type="text" class="wref" id="${id}-ref" data-wlc="${esc(c)}" data-wlk="ref" value="${esc(r.ref||'')}" placeholder="e.g. ${esc(c==='Single canal'?'incisal edge':c+' cusp')}" aria-label="${esc(c)} reference point">${patCell(c,r,cs)}</div>`}).join(''):'<p class="sub">Tick the canals located above to add their lengths.</p>'}}
       if(f.type==='disc'&&el){let n=0,pending=0;el.querySelectorAll('.chip').forEach(c=>{const it=f.items.find(x=>x.k===c.dataset.o),r=!it.rel||it.rel(s),g=r&&it.sug&&it.sug(s);c.hidden=!r;c.classList.toggle('sg',!!g);if(g){n++;if(!(s[f.id]||[]).includes(it.k))pending++}});
         el.querySelector('.sgh').textContent=n?'★ recommended for this case':'';el.querySelector('.addsug').hidden=!pending}
+      if(f.terms&&el)el.querySelectorAll('.chip').forEach(c=>{c.hidden=!f.options.includes(c.dataset.o)&&s[f.id]!==c.dataset.o});
       if(f.optRel&&el){const ok=f.optRel(s,f);
         el.querySelectorAll('.chip').forEach(c=>{const r=!ok||ok.includes(c.dataset.o);c.hidden=!r;if(!r){const v=s[f.id];if(Array.isArray(v)&&v.includes(c.dataset.o)){s[f.id]=v.filter(x=>x!==c.dataset.o);c.setAttribute('aria-pressed','false')}else if(v===c.dataset.o){s[f.id]='';c.setAttribute('aria-pressed','false')}}});
         if(f.id==='canals')el.querySelector('.sgh').textContent=ok?`showing canals for ${(s.tooth||[]).join(', ')}`:''}
@@ -3361,6 +3377,8 @@ function setMode(m){if(m===MODE)return;MODE=m;try{localStorage.setItem(MODEKEY,m
   if(!inMode(cur)){const mi=mixIds(),t=(mi&&mi.map(id=>T.find(x=>x.id===id)).find(inMode))||modeFirst();cur=t;PTS[AP].cur=t.id}
   renderPBar();renderTabs();renderForm();window.scrollTo({top:0});toast(m==='practice'?'Practice: urgent care, without hospital fields':'Hospital templates')}
 function modeInit(){paintMode();if(!inMode(cur)){cur=modeFirst();PTS[AP].cur=cur.id}}
+function setDx(k){if(!DXT[k]||k===DXSET)return;DXSET=k;try{localStorage.setItem(DXKEY,k)}catch(e){}applyCustom();renderForm();const b=document.querySelector(`[data-dxset="${k}"]`);if(b)b.focus({preventScroll:true})}
+$('form').addEventListener('click',e=>{const b=e.target.closest('[data-dxset]');if(b)setDx(b.dataset.dxset)});
 $('modeSel').addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)setMode(b.dataset.mode)});
 
 // ---------- this visit: more than one procedure for a patient, written as one note ----------
@@ -3425,7 +3443,7 @@ function coApply(text){const head=String(text).trim().split('\n')[0]||'',title=h
   allF(t).forEach(f=>{if(f.type==='single'){const v=coRead(lines,f);if(typeof v==='string')p[f.id]=v}});
   C.f.forEach(id=>{const f=allF(t).find(x=>x.id===id);if(!f)return;const v=coRead(lines,f);if(v===undefined||v===''||(Array.isArray(v)&&!v.length))return;
     if(f.type==='teeth'){const a=String(v).split(/,\s*/).map(x=>x.trim().toUpperCase()).filter(x=>/^[UL][RL][1-8A-E]$/.test(x));if(a.length){s[id]=a;got.push(`${f.label} ${a.join(', ')}`)}}
-    else if(f.type==='single'){if(f.options.includes(v)){s[id]=v;got.push(`${f.label}: ${v}`)}}
+    else if(f.type==='single'){if(f.options.includes(v)||(f.terms&&Object.values(DXT).some(l=>l[f.terms].includes(v)))){s[id]=v;got.push(`${f.label}: ${v}`)}}
     else if(f.type==='multi'){const a=coSplit(v,f.options);if(a.length){s[id]=a;got.push(`${f.label}: ${a.join(', ')}`)}}
     else if(f.type==='text'){s[id]=String(v).replace(/ mm$/,'');got.push(f.label)}
     else if(f.type==='wl'&&Array.isArray(v)){const w={};v.forEach(l=>{const m=/^([^:]+):\s*(.*)$/.exec(l);if(!m)return;const c=m[1].trim(),r=m[2],o={};
@@ -3576,7 +3594,7 @@ function edRender(){const f=edFieldObj();if(!f){$('edRows').innerHTML='<p class=
   $('edRows').innerHTML=w.map((x,i)=>`<div class="edrow${d?' d':''}"><input type="text" data-ek value="${esc(x.k)}" aria-label="Option ${i+1}">${d?`<textarea data-et rows="2" placeholder="${x.fn?'Built from the case, e.g. the tooth. Type here to replace it with fixed wording.':'Sentence for the note'}">${esc(x.t||'')}</textarea>`:''}<button type="button" class="btn sm ghost2" data-erm="${i}">Remove</button></div>`).join('')||'<p class="sub">No options. Add one below.</p>';
   $('edNewT').hidden=!d;$('edNewK').placeholder=d?'New discussion point (short label)':'New option'}
 function edOpen(){const l=edList();edPending={};lyOpen();edTab('layout');$('edMsg').textContent='';$('edTitle').textContent=`Adjust template: ${cur.name}`;
-  $('edField').innerHTML=l.map(x=>`<option value="${esc(x.f.id)}">${esc(x.sec)} · ${esc(x.f.label)}</option>`).join('');
+  $('edField').innerHTML=l.map(x=>`<option value="${esc(x.f.id)}">${esc(x.sec)} · ${esc(x.f.label)}${x.f.terms?` (${DXSET})`:''}</option>`).join('');
   edFid=l.length?l[0].f.id:null;$('edField').value=edFid||'';edRender();try{$('edDlg').showModal()}catch(e){$('edDlg').setAttribute('open','')}}
 function edClose(){$('edDlg').close?.();$('edDlg').removeAttribute('open')}
 function saveCustom(){try{localStorage.setItem(CKEY,JSON.stringify(CUSTOM))}catch(e){}}
@@ -3589,9 +3607,9 @@ $('edAddBtn').addEventListener('click',()=>{const f=edFieldObj();if(!f)return;co
   edCapture();edPending[f.id].push(f.type==='disc'?{k,o:null,t}:{k});$('edNewK').value='';$('edNewT').value='';$('edMsg').textContent='';edRender()});
 $('edSave').addEventListener('click',()=>{edCapture();if(edLay&&$('edLayout').querySelector('.lyrow'))lyCapture();const c=CUSTOM[cur.id]||(CUSTOM[cur.id]={});let n=0;if(edLay){c.__layout=edLay;n++}
   Object.entries(edPending).forEach(([id,w])=>{const f=allF(cur).find(x=>x.id===id);const rows=w.filter(x=>x.k);n++;
-    c[id]=f.type==='disc'?{items:rows.map(x=>({k:x.k,o:x.o,t:(x.t||'').trim()?x.t.trim():(x.o?null:x.k)}))}:{opts:[...new Set(rows.map(x=>x.k))]}});
-  saveCustom();applyCustom();edPending={};renderForm();lyOpen();{const l=edList(),v=$('edField').value;$('edField').innerHTML=l.map(x=>`<option value="${esc(x.f.id)}">${esc(x.sec)} · ${esc(x.f.label)}</option>`).join('');if(l.some(x=>x.f.id===v))$('edField').value=v;edFid=$('edField').value||null}edRender();$('edMsg').textContent=n?'Saved. The template has been updated.':'Nothing to save yet.'});
-$('edResetF').addEventListener('click',()=>{if(!edFid)return;if(CUSTOM[cur.id])delete CUSTOM[cur.id][edFid];delete edPending[edFid];saveCustom();applyCustom();renderForm();edRender();$('edMsg').textContent='This field is back to its original options.'});
+    c[optKey(f)]=f.type==='disc'?{items:rows.map(x=>({k:x.k,o:x.o,t:(x.t||'').trim()?x.t.trim():(x.o?null:x.k)}))}:{opts:[...new Set(rows.map(x=>x.k))]}});
+  saveCustom();applyCustom();edPending={};renderForm();lyOpen();{const l=edList(),v=$('edField').value;$('edField').innerHTML=l.map(x=>`<option value="${esc(x.f.id)}">${esc(x.sec)} · ${esc(x.f.label)}${x.f.terms?` (${DXSET})`:''}</option>`).join('');if(l.some(x=>x.f.id===v))$('edField').value=v;edFid=$('edField').value||null}edRender();$('edMsg').textContent=n?'Saved. The template has been updated.':'Nothing to save yet.'});
+$('edResetF').addEventListener('click',()=>{if(!edFid)return;if(CUSTOM[cur.id])delete CUSTOM[cur.id][optKey(edFieldObj()||{id:edFid})];delete edPending[edFid];saveCustom();applyCustom();renderForm();edRender();$('edMsg').textContent='This field is back to its original options.'});
 let edAllArmed=false;
 $('edResetAll').addEventListener('click',e=>{const b=e.currentTarget;if(!edAllArmed){edAllArmed=true;b.textContent='Tap again to reset everything';setTimeout(()=>{edAllArmed=false;b.textContent='Reset all templates'},3000);return}
   edAllArmed=false;b.textContent='Reset all templates';CUSTOM={};edPending={};saveCustom();applyCustom();renderForm();edRender();$('edMsg').textContent='All templates are back to their original options.'});
