@@ -51,6 +51,61 @@ run({name:'Notile',fn:async()=>{
     await pg.click('[data-field="dcond"] .chip[data-o="Dry socket"]');await pg.waitForTimeout(100);expect(/Irrigating and dressing the socket can ease this/.test(await pg.inputValue('#out')),'dry socket wording before treatment wrong');
     await pg.click('[data-f="tx"][data-o="Irrigation + Alvogyl"]');await pg.waitForTimeout(150);expect(/irrigated and dressed with Alvogyl/.test(await pg.inputValue('#out')),'dry socket wording after treatment wrong');
     expect((await pg.evaluate(()=>gapFor(T.find(t=>t.id==='endo')).map(g=>gapLbl(g.f)))).includes('Pulpal diagnosis'),'endodontics lost its pulpal diagnosis check');await noErrors(pg)});
+  await test('practice urgent care: each other diagnosis brings its explanation, advice and treatment',async()=>{const pg=await page('/notile/');await pg.click('[data-mode="practice"]');await pg.waitForTimeout(200);
+    const chip=(f,o)=>pg.locator(`[data-field="${f}"] .chip[data-o="${o}"]`),note=()=>pg.inputValue('#out'),stars=f=>pg.$$eval(`[data-field="${f}"] .chip.sg`,a=>a.filter(x=>!x.hidden).map(x=>x.dataset.o));
+    expect(await pg.isVisible('[data-field="odx"]'),'no other diagnosis row in practice');expect(!(await pg.isVisible('[data-field="dcond"]')),'condition group shown before a diagnosis is picked');
+    expect(!(await chip('adv','Leave the denture out if sore').isVisible()),'denture advice offered with no denture problem');
+    for(const [dx,pt,said,tx,adv] of [
+      ['Pericoronitis','Pericoronitis',/rinse with salt water or 0\.2% chlorhexidine/,'Irrigation under operculum',['Analgesia advice','Keep the area clean, brushing gently','Salt water mouthwash']],
+      ['Dry socket (alveolar osteitis)','Dry socket',/salt water mouthwashes/,'Irrigation + Alvogyl',['Analgesia advice','Avoid smoking','Salt water mouthwash']],
+      ['TMD','TMD self-care',/reviewed after 6 to 8 weeks/,'Advice only',['Analgesia advice','Jaw exercises and massage','Moist heat or a wrapped ice pack','Softer foods while the jaw is sore','Teeth apart, no gum or nail biting']],
+      ['Dentine hypersensitivity','Hypersensitivity',/fluoride varnish or a dentine bonding agent/,'Desensitising agent applied',['Desensitising toothpaste applied to the area','Avoid acidic food and drink']],
+      ['Lost or fractured restoration','Lost restoration',/if it can be restored/,'Sharp edge smoothed',[]],
+      ['De-cemented crown or bridge','De-cemented crown',/crown or bridge had come off/,'Crown or bridge recemented',[]],
+      ['Denture problem','Denture',/fixative is not a substitute/,'Denture eased',['Analgesia advice','Leave the denture out if sore']]]){
+      await pg.click(`[data-f="odx"][data-o="${dx}"]`);await pg.waitForTimeout(80);
+      const sg=await stars('dcond');expect(sg.join()===pt,`${dx}: starred ${sg}`);expect(!said.test(await note()),dx+': explained before it was accepted');
+      await chip('dcond',pt).click();await pg.waitForTimeout(60);expect(said.test(await note()),dx+': explanation missing or wrong');
+      const ad=await stars('adv');for(const a of adv)expect(ad.includes(a),`${dx}: advice not starred: ${a} (got ${ad})`);
+      expect(await chip('tx',tx).count()===1,dx+': no treatment '+tx);await chip('tx',tx).click();await pg.waitForTimeout(60);expect((await note()).includes(tx),dx+': treatment not in note');
+      const gaps=await pg.evaluate(()=>gapFor(cur).map(g=>gapLbl(g.f)));expect(!gaps.includes('Pulpal diagnosis')&&!gaps.includes('Sensibility (cold)'),dx+': copy check still asks for a pulpal work-up');
+      await chip('tx',tx).click();await chip('dcond',pt).click();await pg.click(`[data-f="odx"][data-o="${dx}"]`);await pg.waitForTimeout(60)}
+    await noErrors(pg)});
+  await test('practice urgent care: local anaesthetic is never written by default for treatments usually done without it',async()=>{const pg=await page('/notile/');await pg.click('[data-mode="practice"]');await pg.waitForTimeout(200);
+    const tx=o=>pg.click(`[data-f="tx"][data-o="${o}"]`),note=()=>pg.inputValue('#out');
+    for(const o of ['Desensitising agent applied','Sharp edge smoothed','Denture eased']){await tx(o);await pg.waitForTimeout(50);expect(!(await pg.isVisible('[data-field="la"]'))&&!(await pg.isVisible('[data-field="laq"]'))&&!/Articaine/.test(await note()),o+': LA asked or written');await tx(o)}
+    for(const o of ['Irrigation + Alvogyl','Irrigation under operculum','Crown or bridge recemented']){await tx(o);await pg.waitForTimeout(50);
+      expect(await pg.isVisible('[data-field="laq"]')&&!(await pg.isVisible('[data-field="la"]'))&&!/Articaine/.test(await note()),o+': LA written without being asked');
+      await pg.click('[data-f="laq"][data-o="Yes"]');await pg.waitForTimeout(50);expect(await pg.isVisible('[data-field="la"]')&&/LA: Articaine/.test(await note()),o+': LA details not shown after Yes');await pg.click('[data-f="laq"][data-o="No"]');await tx(o)}
+    await tx('Irrigation + Alvogyl');await tx('Extraction');await pg.waitForTimeout(50);expect(await pg.isVisible('[data-field="la"]')&&!(await pg.isVisible('[data-field="laq"]')),'an extraction should go straight to the LA details');await noErrors(pg)});
+  await test('practice urgent care: a recemented crown records temporary or permanent cement',async()=>{const pg=await page('/notile/');await pg.click('[data-mode="practice"]');await pg.waitForTimeout(200);
+    const c=(f,o)=>pg.click(`[data-f="${f}"][data-o="${o}"]`);await c('tx','Crown or bridge recemented');await pg.waitForTimeout(60);expect(!(await pg.isVisible('[data-field="cem"]'))&&!(await pg.isVisible('[data-field="tcem"]')),'cement asked before temporary or permanent');
+    await c('rcm','Temporary cement');await pg.waitForTimeout(60);expect(await pg.isVisible('[data-field="tcem"]'),'temporary cement not asked');await c('tcem','Tempbond NE');
+    await c('rcm','Permanent cement');await pg.waitForTimeout(60);await c('cem','RelyX');await pg.waitForTimeout(60);const out=await pg.inputValue('#out');expect(/Recemented with: Permanent cement/.test(out)&&/Cement: RelyX/.test(out)&&!/Tempbond/.test(out),'cement wrong in note');await noErrors(pg)});
+  await test('TMD advice follows the GIRFT/RCS England guideline in urgent care and the exam',async()=>{const pg=await page('/notile/');
+    const G=t=>/jaw exercises/.test(t)&&/massage/.test(t)&&/moist heat or a wrapped ice pack/.test(t)&&/softer foods/.test(t)&&/teeth apart/.test(t)&&/6 to 8 weeks/.test(t)&&!/resting the jaw/.test(t);
+    await pg.click('[data-t="emerg"]');await pg.click('[data-f="odx"][data-o="TMD"]');await pg.waitForTimeout(100);await pg.click('[data-field="dcond"] .chip[data-o="TMD self-care"]');await pg.waitForTimeout(60);expect(G(await pg.inputValue('#out')),'unscheduled care TMD point is not the GIRFT plan');
+    await pg.click('[data-field="adv"] .chip[data-o="Moist heat or a wrapped ice pack"]');await pg.waitForTimeout(60);expect(/moist heat for 15–20 minutes twice a day/.test(await pg.inputValue('#out')),'heat advice has no detail');
+    await pg.click('[data-t="exam"]');await pg.click('[data-f="tmj"][data-o="Tender on palpation"]');await pg.waitForTimeout(100);await pg.click('.chip[data-o="Jaw joint (TMD)"]');await pg.waitForTimeout(60);expect(G(await pg.inputValue('#out')),'exam jaw joint point is not the GIRFT plan');await noErrors(pg)});
+  await test('urgent care: guideline box shows the key check and source for each other diagnosis and stays out of the note',async()=>{const pg=await page('/notile/');
+    for(const id of ['emerg','pcare']){if(id==='pcare')await pg.click('[data-mode="practice"]');else await pg.click('[data-t="emerg"]');await pg.waitForTimeout(200);
+      expect(!(await pg.isVisible('[data-field="odxg"]')),id+': box shown with no other diagnosis');
+      for(const [dx,txt,url] of [['Pericoronitis',/Antibiotics only for spreading or systemic infection/,'acute-pericoronitis'],['Dry socket (alveolar osteitis)',/saline, not chlorhexidine/,'alveolar-osteitis-dry-socket'],['TMD',/under 25 .*less than 25 mm/,'TMD-Clinician-summary-document.pdf'],['Dentine hypersensitivity',/Rule out other causes/,'dentine-hypersensitivity'],['Lost or fractured restoration',/inhaled/,'cracked-fractured-loose'],['De-cemented crown or bridge',/inhaled/,'cracked-fractured-loose'],['Denture problem',/stroke or malignancy/,'ill-fitting-or-loose-dentures']]){
+        await pg.click(`[data-f="odx"][data-o="${dx}"]`);await pg.waitForTimeout(60);const b=pg.locator('[data-field="odxg"]');expect(await b.isVisible()&&txt.test(await b.textContent()),`${id} ${dx}: check missing`);
+        expect((await b.locator('a').evaluateAll(a=>a.map(x=>x.href))).some(h=>h.includes(url)),`${id} ${dx}: source link missing`);expect(!txt.test(await pg.inputValue('#out')),`${id} ${dx}: box leaked into the note`);await pg.click(`[data-f="odx"][data-o="${dx}"]`)}}
+    await noErrors(pg)});
+  await test('consent letter: another diagnosis counts as the diagnosis',async()=>{const pg=await page('/notile/');await pg.click('[data-mode="practice"]');await pg.waitForTimeout(200);await pg.click('[data-f="odx"][data-o="Pericoronitis"]');await pg.click('[data-t="consent"]');await pg.waitForTimeout(200);
+    const out=await pg.inputValue('#out');expect(/What we found\n– Pericoronitis/.test(out)&&!/\[Diagnosis:/.test(out),'letter says no diagnosis was recorded');await noErrors(pg)});
+  await test('unscheduled care: advice-only and denture visits do not record a local anaesthetic',async()=>{const pg=await page('/notile/');await pg.click('[data-t="emerg"]');await pg.waitForTimeout(150);
+    const tx=o=>pg.click(`[data-f="tx"][data-o="${o}"]`),la=async()=>/LA: Articaine/.test(await pg.inputValue('#out'));
+    for(const o of ['Advice only','Denture eased','Desensitising agent applied','Sharp edge smoothed']){await tx(o);await pg.waitForTimeout(50);expect(!(await la())&&!(await pg.isVisible('[data-field="la"]')),o+': LA written');await tx(o)}
+    await tx('Pulp extirpation');await pg.waitForTimeout(50);expect(await la(),'LA lost for an extirpation');await tx('Advice only');await pg.waitForTimeout(50);expect(await la(),'LA lost when advice is ticked as well');await noErrors(pg)});
+  await test('renamed TMD advice carries over from notes, presets and edited lists saved before the change',async()=>{const pg=await page('/notile/');await pg.click('[data-t="emerg"]');await pg.waitForTimeout(150);
+    await pg.evaluate(()=>{state.emerg.adv=['Soft diet and rest the jaw','Local heat or ice'];saveDraft();
+      localStorage.setItem(PKEY,JSON.stringify({emerg:[{name:'Old TMD',s:{adv:['Local heat or ice']},state:{adv:['Local heat or ice']}}]}));localStorage.setItem(CKEY,JSON.stringify({emerg:{adv:{opts:['Analgesia advice','Local heat or ice']}}}))});
+    await pg.waitForTimeout(700);await pg.reload();await pg.waitForTimeout(700);
+    const r=await pg.evaluate(()=>({adv:state.emerg.adv,all:JSON.stringify([state.emerg.adv,PRESETS,CUSTOM])}));
+    expect(r.adv.join('|')==='Softer foods while the jaw is sore|Moist heat or a wrapped ice pack','saved note kept: '+r.adv);expect(!/Local heat or ice|Soft diet and rest/.test(r.all),'old wording left: '+r.all);await noErrors(pg)});
   await test('exam: vaping has its own sentence; jaw joint and diabetes points are suggested from findings',async()=>{const pg=await page('/notile/');await pg.click('[data-t="exam"]');await pg.waitForTimeout(150);
     await pg.click('[data-f="smk"][data-o="Vapes"]');await pg.waitForTimeout(150);await pg.click('.chip[data-o="Smoking"]');await pg.waitForTimeout(150);
     let out=await pg.inputValue('#out');expect(/Vaping discussed: less harmful than smoking but not risk-free/.test(out)&&!/Effect of smoking on gum disease/.test(out),'vaping sentence wrong');
@@ -58,7 +113,7 @@ run({name:'Notile',fn:async()=>{
     expect(!(await pg.isVisible('.chip[data-o="Jaw joint (TMD)"]')),'jaw joint point shown with no finding');
     await pg.click('[data-f="tmj"][data-o="Tender on palpation"]');await pg.waitForTimeout(150);
     expect(await pg.locator('.chip.sg[data-o="Jaw joint (TMD)"]').count()===1,'jaw joint point not suggested');await pg.click('.chip[data-o="Jaw joint (TMD)"]');await pg.waitForTimeout(100);
-    expect(/Self-care advised: soft diet, resting the jaw/.test(await pg.inputValue('#out')),'jaw joint sentence missing');
+    expect(/Jaw joint findings explained\. Self-management advised \(GIRFT\/RCS England\)/.test(await pg.inputValue('#out')),'jaw joint sentence missing');
     const d=await pg.evaluate(()=>{const it=DISC.exam.f.find(f=>f.id==='dexp').items.find(i=>i.k==='Diabetes and gum disease');return [it.sug({pdrf:['Diabetes']}),it.rel({pdrf:['Smoker']})]});
     expect(d[0]===true&&d[1]===false,'diabetes point rule wrong: '+d);await noErrors(pg)});
   await test('tooth wear: BEWE total and risk level, causes, severity and advice suggested from the history',async()=>{const pg=await page('/notile/');await pg.click('[data-t="wear"]');await pg.waitForTimeout(150);

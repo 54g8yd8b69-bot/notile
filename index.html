@@ -637,6 +637,25 @@ function sealTxt(s){const a=Array.isArray(s.core)?s.core:(s.core?[s.core]:[]);if
 const ODX=['Pericoronitis','Dry socket (alveolar osteitis)','TMD','Dentine hypersensitivity','Lost or fractured restoration','De-cemented crown or bridge','Denture problem'];
 const ODX_TXT={'Dry socket (alveolar osteitis)':'dry socket','TMD':'TMD'};
 const odxOf=s=>Array.isArray(s.odx)?s.odx:[];
+// advice that goes with each of these diagnoses. TMD: GIRFT/RCS England painful TMD guideline v1.1 (2025); the rest: SDCEP Management of Acute Dental Problems, 2nd ed (2026)
+const ODX_ADV={'Analgesia advice':[ODX[0],ODX[1],ODX[2],ODX[6]],'Keep the area clean, brushing gently':[ODX[0],ODX[1]],'Salt water mouthwash':[ODX[0],ODX[1]],'Avoid smoking':[ODX[1]],
+  'Jaw exercises and massage':[ODX[2]],'Moist heat or a wrapped ice pack':[ODX[2]],'Softer foods while the jaw is sore':[ODX[2]],'Teeth apart, no gum or nail biting':[ODX[2]],
+  'Desensitising toothpaste applied to the area':[ODX[3]],'Avoid acidic food and drink':[ODX[3]],'Leave the denture out if sore':[ODX[6]]};
+// two TMD tiles were renamed: carry the new names into notes, presets and edited lists saved before that
+const advNew=t=>t&&t.replace(/"Soft diet and rest the jaw"/g,'"Softer foods while the jaw is sore"').replace(/"Local heat or ice"/g,'"Moist heat or a wrapped ice pack"');
+const odxAdv=(o,s)=>(ODX_ADV[o]||[]).some(d=>odxOf(s).includes(d));
+// the check worth making before the note is finished, with its source. Shown in the form only
+const MADP='https://www.acutedentalproblems.sdcep.org.uk/guidance/management-of-oral-conditions/common-oral-conditions/',RCSE='https://www.rcseng.ac.uk/-/media/';
+const ODX_G={
+  'Pericoronitis':['Antibiotics only for spreading or systemic infection, or if judged right for an immunocompromised patient. Consider removing the tooth after one severe episode or repeated ones.',[['SDCEP acute dental problems',MADP+'acute-pericoronitis-including-erupting-teeth-in-children/'],['RCS England third molars',RCSE+'Files/RCS/FDS/Guidelines/3rd-molar-guidelines--April-2021-v4.pdf']]],
+  'Dry socket (alveolar osteitis)':['Irrigate with saline, not chlorhexidine (rare but serious allergic reactions), then dress. Local anaesthetic if it is severe. Antibiotics only for spreading or systemic infection, or an immunocompromised patient.',[['SDCEP acute dental problems',MADP+'alveolar-osteitis-dry-socket/']]],
+  'TMD':['Refer urgently for any red flag (such as a neck lump, jaw claudication, unexplained weight loss, nerve change or worsening trismus), or if the patient is under 25 and opening is less than 25 mm.',[['GIRFT/RCS England TMD',RCSE+'FDS/TMD-Clinician-summary-document.pdf']]],
+  'Dentine hypersensitivity':['Rule out other causes first, such as decay or reversible pulpitis. Fluoride varnish or a dentine bonding agent can be used as well as the toothpaste.',[['SDCEP acute dental problems',MADP+'dentine-hypersensitivity/']]],
+  'Lost or fractured restoration':['If a piece may have been inhaled, send the patient to emergency care now. Otherwise smooth rough edges, dress or restore, treat the pulp if it is involved, or extract if it cannot be restored.',[['SDCEP acute dental problems',MADP+'cracked-fractured-loose-or-displaced-tooth-fragments-and-restorations/']]],
+  'De-cemented crown or bridge':['If it may have been inhaled, send the patient to emergency care now. Temporary or permanent cement depends on the tooth underneath and whether a new restoration is needed.',[['SDCEP acute dental problems',MADP+'cracked-fractured-loose-or-displaced-tooth-fragments-and-restorations/']]],
+  'Denture problem':['A sudden or recent change in fit can be a sign of stroke or malignancy. If you suspect cancer, refer on the urgent suspicion of cancer pathway. A temporary reline can help meanwhile.',[['SDCEP acute dental problems',MADP+'ill-fitting-or-loose-dentures/'],['Oral Health Foundation adhesives','https://www.dentalhealth.org/dentureadhesives']]]};
+const odxBox=s=>`<div class="pdres">${ODX.filter(d=>odxOf(s).includes(d)).map(d=>`<b>${esc(d)}</b><small>${esc(ODX_G[d][0])}</small><small>${ODX_G[d][1].map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' · ')}</small>`).join('')}</div>`;
+const ODX_F=()=>[M('odx','Other diagnosis',ODX),{id:'odxg',type:'info',label:'Guideline check',when:s=>odxOf(s).length>0,html:odxBox,note:()=>''}];
 const BES_DX=[
   S('dx','Pulpal diagnosis',['Reversible pulpitis','Irreversible pulpitis','Pulp necrosis']),
   S('pdx','Periapical diagnosis',['Transient apical periodontitis','Symptomatic apical periodontitis','Asymptomatic apical periodontitis','Chronic apical abscess','Acute apical abscess','Condensing osteitis'])];
@@ -1114,16 +1133,16 @@ const T=[
  {t:'Radiographs',f:RAD},
  {t:'Diagnosis',f:[
   ...BES_DX,
-  M('odx','Other diagnosis',ODX),
+  ...ODX_F(),
   X('dxn','Diagnosis notes')]},
  {t:'Treatment',f:[
   M('tx','Treatment today',['Temporary dressing','Pulp extirpation','Ca(OH)₂ dressing','Incision and drainage','Occlusal adjustment','Irrigation + Alvogyl','Irrigation under operculum','Desensitising agent applied','Sharp edge smoothed','Crown or bridge recemented','Denture eased','Extraction','Advice only']),
   ...AC(s=>has(s,'tx','Extraction')||has(s,'tx','Incision and drainage'),emergRisk),
   ...MRONJ(s=>has(s,'tx','Extraction')),
-  ...LA(),
+  ...LA().map(f=>({...f,when:(w=>s=>!((s.tx||[]).length&&s.tx.every(x=>PC_NOLA.includes(x)))&&(!w||w(s)))(f.when)})),
   S('temp','Temporary',['Cavit','IRM','GIC','Cavit + GIC'],{when:s=>has(s,'tx','Temporary dressing')||has(s,'tx','Pulp extirpation')}),
   ...RX(),
-  M('adv','Advice',['Analgesia advice','Return if swelling increases or difficulty swallowing/breathing','Seek urgent care out of hours (NHS 24 / 111)','Keep the area clean, brushing gently','Avoid smoking','Desensitising toothpaste applied to the area','Avoid acidic food and drink','Soft diet and rest the jaw','Local heat or ice','Leave the denture out if sore'],{sug:s=>emergAdvSug(s)}),
+  M('adv','Advice',['Analgesia advice','Return if swelling increases or difficulty swallowing/breathing','Seek urgent care out of hours (NHS 24 / 111)',...Object.keys(ODX_ADV).slice(1)],{sug:s=>emergAdvSug(s)}),
   X('fu','Follow-up',{ph:'e.g. 2/52 for definitive tx'})]}
 ]},
 {g:'Assess',id:'treat',name:'Treatment',sections:[
@@ -1768,7 +1787,7 @@ function clData(s){const src=clSrc(),D={src,dx:[],opt:[],nt:false,optLbl:false,p
   const push=(a,x)=>{if(x&&!a.includes(x))a.push(x)};
   src.ts.forEach(t=>{const st=state[t.id]||{},c=cur;cur=t;try{
     allF(t).forEach(f=>{if(f.when&&!f.when(st))return;
-      if(/^(dx|pdx|tdx|pdres|dx_\d)$/.test(f.id)){const v=val(f,st);if(v)push(D.dx,v.replace(/\n– /g,'; ').replace(/^– /,''))}
+      if(/^(dx|pdx|odx|tdx|pdres|dx_\d)$/.test(f.id)){const v=val(f,st);if(v)push(D.dx,v.replace(/\n– /g,'; ').replace(/^– /,'').replace(/^TMD\b|(?<=, )TMD\b/,'Jaw joint and muscle pain (TMD)'))}
       if(f.id==='dben'&&f.type==='multi'){(Array.isArray(st.dben)?st.dben:[]).forEach(v=>push(D.ben,String(v).replace(/([^.])$/,'$1.')));const ex=other(f,st);if(ex)push(D.ben,ex.replace(/([^.])$/,'$1.'));return}
       if(f.type!=='disc'||!/^(dopt|dproc|dben|drisk|dexpect)$/.test(f.id))return;
       const on=f.items.filter(it=>(st[f.id]||[]).includes(it.k)&&(!it.rel||it.rel(st))),ex=other(f,st);
@@ -1827,7 +1846,10 @@ T.push({g:'Letters',id:'consent',name:'Consent letter to patient',both:true,sect
 ],letter:buildConsent});
 // ---------- Practice: urgent care in general practice (no hospital patient checks, referral or waiting lists) ----------
 const pcTx=(...k)=>s=>k.some(x=>has(s,'tx',x));
-const pcLA=s=>(s.tx||[]).some(x=>x!=='Occlusal adjustment'&&x!=='Advice only');
+// usually done without local anaesthetic, or often enough that the note asks before writing any
+const PC_NOLA=['Occlusal adjustment','Sharp edge smoothed','Desensitising agent applied','Denture eased','Advice only'],PC_ASKLA=['Irrigation + Alvogyl','Irrigation under operculum','Crown or bridge recemented'];
+const pcLAsure=s=>(s.tx||[]).some(x=>!PC_NOLA.includes(x)&&!PC_ASKLA.includes(x)),pcLAask=s=>!pcLAsure(s)&&(s.tx||[]).some(x=>PC_ASKLA.includes(x));
+const pcLA=s=>pcLAsure(s)||(pcLAask(s)&&s.laq==='Yes');
 const PC_SOCKET=['Bite on gauze 20–30 min','No rinsing 24 h','Warm salt water mouthwash from tomorrow','Avoid smoking','Bleeding management advice'];
 const PC_DRESS=['Temporary dressing advice','Avoid chewing on tooth until restored'];
 T.push({g:'Practice',id:'pcare',name:'Urgent care',practice:true,sections:[
@@ -1850,11 +1872,12 @@ T.push({g:'Practice',id:'pcare',name:'Urgent care',practice:true,sections:[
   S('sens','Sensibility (cold)',['Positive, normal','Exaggerated','Lingering','Negative','Not tested']),
   M('other','Other',['Sinus present','Localised swelling','Deep pocket','Crack visible','Bite test positive'])]},
  {t:'Radiographs',f:RAD},
- {t:'Diagnosis',f:[...BES_DX,X('dxn','Diagnosis notes')]},
+ {t:'Diagnosis',f:[...BES_DX,...ODX_F(),X('dxn','Diagnosis notes')]},
  {t:'Treatment',f:[
-  M('tx','Treatment today',['Pulp extirpation','Pulpotomy','Temporary dressing','Extraction','Incision and drainage','Irrigation + Alvogyl','Occlusal adjustment','Advice only']),
+  M('tx','Treatment today',['Pulp extirpation','Pulpotomy','Temporary dressing','Extraction','Incision and drainage','Irrigation + Alvogyl','Irrigation under operculum','Crown or bridge recemented','Sharp edge smoothed','Desensitising agent applied','Denture eased','Occlusal adjustment','Advice only']),
   ...AC(pcTx('Extraction','Incision and drainage'),emergRisk),
   ...MRONJ(pcTx('Extraction')),
+  S('laq','LA given',['No','Yes'],{when:pcLAask,noteFn:s=>s.laq==='No'?'No':''}),
   ...LA().map(f=>({...f,when:(w=>s=>pcLA(s)&&(!w||w(s)))(f.when)})),
   M('iso','Isolation',['Rubber dam','Cotton wool rolls','HVS'],{when:pcTx('Pulp extirpation','Pulpotomy'),def:['Rubber dam','HVS']}),
   X('pcan','Canals extirpated',{when:pcTx('Pulp extirpation'),short:true,ph:'e.g. MB, DB, P'}),
@@ -1866,10 +1889,13 @@ T.push({g:'Practice',id:'pcare',name:'Urgent care',practice:true,sections:[
   S('xcomp','Tooth removed',['Complete, roots checked','Root fragment retained – patient informed'],{when:pcTx('Extraction')}),
   M('xhaem','Haemostasis',['Pressure with gauze','Surgicel placed','Sutured'],{when:pcTx('Extraction'),def:['Pressure with gauze']}),
   S('idd','Drainage',['Pus drained','No pus obtained'],{when:pcTx('Incision and drainage')}),
+  S('rcm','Recemented with',['Temporary cement','Permanent cement'],{when:pcTx('Crown or bridge recemented')}),
+  S('tcem','Temporary cement',['Tempbond NE'],{when:s=>has(s,'tx','Crown or bridge recemented')&&s.rcm==='Temporary cement'}),
+  S('cem','Cement',['GIC','RelyX','Panavia 21','Panavia 2.0','Nexus 3'],{when:s=>has(s,'tx','Crown or bridge recemented')&&s.rcm==='Permanent cement'}),
   ...RX()]},
  {t:'Advice & follow-up',f:[
-  M('adv','Advice',['Numbness advice','Analgesia advice',...PC_DRESS,...PC_SOCKET,'When to get in touch','Antibiotic instructions','Return if swelling increases or difficulty swallowing/breathing','Seek urgent care out of hours (NHS 24 / 111)'],{def:['Analgesia advice'],sug:s=>rxOn.a(s)?['Antibiotic instructions','Return if swelling increases or difficulty swallowing/breathing']:[],
-    optRel:(s,f)=>f.options.filter(o=>!(PC_SOCKET.includes(o)&&!has(s,'tx','Extraction'))&&!(PC_DRESS.includes(o)&&!pcTx('Pulp extirpation','Pulpotomy','Temporary dressing')(s))&&!(o==='Antibiotic instructions'&&!/Prescribed/.test(s.abx||''))&&!(o==='Numbness advice'&&!(pcLA(s)&&LAon(s))))}),
+  M('adv','Advice',['Numbness advice','Analgesia advice',...PC_DRESS,...PC_SOCKET,...Object.keys(ODX_ADV).filter(o=>o!=='Analgesia advice'&&!PC_SOCKET.includes(o)),'When to get in touch','Antibiotic instructions','Return if swelling increases or difficulty swallowing/breathing','Seek urgent care out of hours (NHS 24 / 111)'],{def:['Analgesia advice'],sug:s=>emergAdvSug(s),
+    optRel:(s,f)=>f.options.filter(o=>!(PC_SOCKET.includes(o)&&!has(s,'tx','Extraction')&&!odxAdv(o,s))&&!(ODX_ADV[o]&&o!=='Analgesia advice'&&!PC_SOCKET.includes(o)&&!odxAdv(o,s))&&!(PC_DRESS.includes(o)&&!pcTx('Pulp extirpation','Pulpotomy','Temporary dressing')(s))&&!(o==='Antibiotic instructions'&&!/Prescribed/.test(s.abx||''))&&!(o==='Numbness advice'&&!(pcLA(s)&&LAon(s))))}),
   S('disp','Follow-up',['Definitive treatment booked','Review appointment booked','Advised to see their own dentist','Referred','No follow-up needed']),
   X('revi','Review',{when:s=>s.disp==='Review appointment booked',short:true,ph:'e.g. 1 week'}),
   M('onward','Referred to',['Oral surgery','Endodontics','Hospital (urgent, spreading infection)','Oral medicine','Special care dentistry'],{when:s=>s.disp==='Referred'}),
@@ -2520,31 +2546,29 @@ DISC.pcare={after:'Diagnosis',f:DISC.emerg.f.map(f=>f.type!=='disc'?f:{...f,item
 dItems('pcare','dexpect',[
   I('Urgent care only','Explained that today’s appointment was for urgent care, and definitive treatment needs arranging.'),
   I('Definitive treatment booked','Definitive treatment options discussed and the next appointment booked.')]);
-// --- Unscheduled care: conditions beyond the pulp and apex, each explained in its own point
-function emergAdvSug(s){const o=odxOf(s),a=[],add=(...x)=>x.forEach(v=>{if(!a.includes(v))a.push(v)});
+// --- Urgent care (hospital and practice): conditions beyond the pulp and apex, each explained in its own point
+const TMD_PLAN='Self-management advised (GIRFT/RCS England): gentle jaw exercises, massage of the jaw muscles, moist heat or a wrapped ice pack, softer foods while it is sore, keeping the teeth apart except when eating, and avoiding chewing gum and nail biting. Pain relief is for short-term use, and progress should be reviewed after 6 to 8 weeks.';
+function emergAdvSug(s){const a=[],add=(...x)=>x.forEach(v=>{if(!a.includes(v))a.push(v)});
   if(rxOn.a(s))add('Antibiotic instructions','Return if swelling increases or difficulty swallowing/breathing');
-  if(o.includes('Pericoronitis'))add('Analgesia advice','Keep the area clean, brushing gently');
-  if(o.includes('Dry socket (alveolar osteitis)'))add('Analgesia advice','Avoid smoking','Keep the area clean, brushing gently');
-  if(o.includes('TMD'))add('Analgesia advice','Soft diet and rest the jaw','Local heat or ice');
-  if(o.includes('Dentine hypersensitivity'))add('Desensitising toothpaste applied to the area','Avoid acidic food and drink');
-  if(o.includes('Denture problem'))add('Leave the denture out if sore');
+  Object.keys(ODX_ADV).forEach(x=>{if(odxAdv(x,s))add(x)});
   return a}
 const odxI=(k,dx,t)=>I(k,t,{rel:s=>odxOf(s).includes(dx),sug:s=>odxOf(s).includes(dx)});
 DISC.emerg.f.unshift(D('dcond','Condition explained',[
-  odxI('Pericoronitis','Pericoronitis','Pericoronitis explained: inflammation of the gum over a partly erupted tooth, where food and plaque collect. Advised to keep the area clean; removal of the tooth is considered if it keeps recurring.'),
-  odxI('Dry socket','Dry socket (alveolar osteitis)',s=>`Dry socket explained: the blood clot has been lost from the socket, leaving the bone exposed and sore. ${has(s,'tx','Irrigation + Alvogyl')?'The socket was irrigated and dressed with Alvogyl to ease this while it heals':'Irrigating and dressing the socket can ease this while it heals'}; regular pain relief and avoiding smoking advised.`),
-  odxI('TMD self-care','TMD','Jaw joint and muscle pain (TMD) explained. Self-care advised: soft diet, resting the jaw, avoiding chewing gum, and local heat or ice; review if symptoms do not improve.'),
-  odxI('Hypersensitivity','Dentine hypersensitivity','Dentine hypersensitivity explained. Advised to avoid acidic food and drink and to apply desensitising toothpaste to the area with a finger; further options (fluoride varnish or sealing the area) if it does not settle.'),
-  odxI('Lost restoration','Lost or fractured restoration','Explained that the restoration has been lost or broken and that the tooth needs a definitive restoration; a temporary dressing protects it in the meantime.'),
+  odxI('Pericoronitis','Pericoronitis','Pericoronitis explained: inflammation of the gum over a partly erupted tooth, where food and plaque collect. Advised to keep the area clean and to rinse with salt water or 0.2% chlorhexidine mouthwash; removal of the tooth is considered if it is severe or keeps recurring.'),
+  odxI('Dry socket','Dry socket (alveolar osteitis)',s=>`Dry socket explained: the blood clot has been lost from the socket, leaving the bone exposed and sore. ${has(s,'tx','Irrigation + Alvogyl')?'The socket was irrigated and dressed with Alvogyl to ease this while it heals':'Irrigating and dressing the socket can ease this while it heals'}; regular pain relief, keeping the mouth clean, salt water mouthwashes and avoiding smoking advised.`),
+  odxI('TMD self-care','TMD','Jaw joint and muscle pain (TMD) explained: it is common, not usually serious, and tends to improve with simple care, though it can come and go. '+TMD_PLAN),
+  odxI('Hypersensitivity','Dentine hypersensitivity','Dentine hypersensitivity explained. Advised to avoid acidic food and drink and to apply desensitising toothpaste to the area with a finger; further options (fluoride varnish or a dentine bonding agent) if it does not settle.'),
+  odxI('Lost restoration','Lost or fractured restoration',s=>`Explained that the restoration has been lost or broken and that the tooth needs a definitive restoration if it can be restored; a temporary dressing ${has(s,'tx','Temporary dressing')?'was placed to protect':'can protect'} it in the meantime.`),
   odxI('De-cemented crown','De-cemented crown or bridge','Explained that the crown or bridge had come off and the tooth underneath was checked; recementing may not last if the tooth or the fit has changed, and a replacement may be needed.'),
-  odxI('Denture','Denture problem','Denture problem explained. Advised to leave the denture out if it is causing soreness until it is adjusted; a reline or new denture is considered if it stays loose.')],
+  odxI('Denture','Denture problem','Denture problem explained. Advised to leave the denture out if it is causing soreness until it is adjusted; a reline or new denture is considered if it stays loose, as fixative is not a substitute for a good fit.')],
   {when:s=>odxOf(s).length>0}));
+DISC.pcare.f.unshift({...DISC.emerg.f[0]});
 // the copy check does not ask for a pulpal work-up once another diagnosis is recorded
-(()=>{const sk=s=>odxOf(s).length>0;T.find(t=>t.id==='emerg').sections.forEach(sec=>sec.f.forEach(f=>{if(['dx','pdx','linger','night','sens','ttp','mob'].includes(f.id))f.gapSkip=sk}))})();
+(()=>{const sk=s=>odxOf(s).length>0;T.filter(t=>t.id==='emerg'||t.id==='pcare').forEach(t=>t.sections.forEach(sec=>sec.f.forEach(f=>{if(['dx','pdx','linger','night','sens','ttp','mob'].includes(f.id))f.gapSkip=sk})))})();
 // --- New patient / review: diabetes as a periodontal risk factor, and jaw joint self-care
 dItems('exam','dexp',[
   I('Diabetes and gum disease','Link between diabetes and gum disease explained: poorer blood sugar control raises the risk and slows the response to treatment.',{rel:s=>has(s,'pdrf','Diabetes'),sug:s=>has(s,'pdrf','Diabetes')}),
-  I('Jaw joint (TMD)','Jaw joint findings explained. Self-care advised: soft diet, resting the jaw, avoiding chewing gum, and local heat or ice; review if symptoms persist.',{rel:s=>Array.isArray(s.tmj)&&s.tmj.some(x=>x!=='NAD'),sug:s=>has(s,'tmj','Tender on palpation')||has(s,'tmj','Limited opening')})]);
+  I('Jaw joint (TMD)','Jaw joint findings explained. '+TMD_PLAN,{rel:s=>Array.isArray(s.tmj)&&s.tmj.some(x=>x!=='NAD'),sug:s=>has(s,'tmj','Tender on palpation')||has(s,'tmj','Limited opening')})]);
 // --- Tooth wear: advice drafted from Delivering Better Oral Health (chapter 7) and the European consensus statement
 DISC.wear={after:'Treatment plan',f:[
   D('dexp','Explained',[
@@ -2644,7 +2668,16 @@ const SENT={
 'Bite on gauze 20–30 min':'Advised to bite firmly on the gauze for 20–30 minutes.',
 'No rinsing 24 h':'Advised not to rinse, spit or disturb the socket for 24 hours.',
 'Warm salt water mouthwash from tomorrow':'Advised to use warm salt water mouthwashes from tomorrow, after meals, for about a week.',
-'Avoid smoking':'Advised to avoid smoking for as long as possible, and for at least 48 hours, as it raises the risk of dry socket.',
+'Avoid smoking':s=>s&&odxOf(s).includes('Dry socket (alveolar osteitis)')&&!has(s,'tx','Extraction')?'Advised to avoid smoking while the socket heals.':'Advised to avoid smoking for as long as possible, and for at least 48 hours, as it raises the risk of dry socket.',
+'Keep the area clean, brushing gently':'Advised to keep the area clean, brushing it gently.',
+'Salt water mouthwash':'Advised to rinse gently with warm salt water.',
+'Jaw exercises and massage':'Advised to do gentle jaw exercises daily, and to massage the jaw muscles for about a minute each, two or three times a day.',
+'Moist heat or a wrapped ice pack':'Advised to use moist heat for 15–20 minutes twice a day, or an ice pack wrapped in a towel for 5–10 minutes, keeping to whichever helps more.',
+'Softer foods while the jaw is sore':'Advised to eat softer foods while the jaw is sore, keeping the diet varied.',
+'Teeth apart, no gum or nail biting':'Advised to keep the teeth apart except when eating, and to avoid chewing gum and nail biting.',
+'Desensitising toothpaste applied to the area':'Advised to apply a small amount of desensitising toothpaste to the area with a finger.',
+'Avoid acidic food and drink':'Advised to avoid acidic food and drink.',
+'Leave the denture out if sore':'Advised to leave the denture out while the mouth is sore.',
 'Bleeding management advice':'If the socket bleeds: advised to bite firmly on a clean damp gauze or cloth for 20 minutes while sitting upright, and to seek help if it does not stop.',
 'Rest today':'Advised to rest, to avoid strenuous exercise and alcohol for the rest of the day, and to eat soft food on the other side.',
 'Resorbable sutures explained':'Explained that the stitches are resorbable and will come away on their own in one to two weeks.',
@@ -2793,7 +2826,7 @@ UT.forEach(u=>{const t=utBuild(u);if(t.sections.length)T.push(t)});
 // ---------- template editor: each template gets its own copy of every field, then saved edits apply ----------
 T.forEach(t=>t.sections.forEach(sec=>{sec.f=sec.f.map(f=>{const c={...f};if(c.options)c._o=[...c.options];if(c.items)c._i=c.items.map(x=>({...x}));return c})}));
 const CKEY='notileCustom_v1';let CUSTOM={};
-try{CUSTOM=JSON.parse(localStorage.getItem(CKEY)||'{}')||{}}catch(e){CUSTOM={}}
+try{CUSTOM=JSON.parse(advNew(localStorage.getItem(CKEY))||'{}')||{}}catch(e){CUSTOM={}}
 const editable=f=>(f.type==='single'||f.type==='multi')&&!f.labels&&!f.col&&!f.optRel&&!/^cone_/.test(f.id)||f.type==='disc';
 // layout: hidden fields, renamed labels, field order and fields you add yourself
 const ADDED={};
@@ -2849,7 +2882,7 @@ const hhmm=d=>new Date(d).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-d
 function newPatient(){pseq++;const t=Date.now();return {id:`p${t}${Math.random().toString(36).slice(2,6)}`,label:'',t,cur:'exam',state:blankState(),copied:false,n:pseq}}
 const pLabel=p=>p.label.trim()||`Patient ${p.n} · ${hhmm(p.t)}`;
 function usePatient(i){AP=i;state=PTS[i].state;cur=T.find(t=>t.id===PTS[i].cur)||T[0]}
-function loadDrafts(){try{localStorage.removeItem('chairsideDrafts_v1');const d=JSON.parse(localStorage.getItem(DKEY)||'null');if(!d||!Array.isArray(d.pts))return false;
+function loadDrafts(){try{localStorage.removeItem('chairsideDrafts_v1');const d=JSON.parse(advNew(localStorage.getItem(DKEY))||'null');if(!d||!Array.isArray(d.pts))return false;
   const live=d.pts.filter(p=>Date.now()-p.t<DTTL);if(!live.length){localStorage.removeItem(DKEY);return false}
   PTS=live.map(p=>{const s=blankState();Object.keys(p.state||{}).forEach(id=>{if(s[id])Object.assign(s[id],p.state[id])});return {...p,label:'',state:s}});
   pseq=Math.max(...PTS.map(p=>p.n||0));const i=PTS.findIndex(p=>p.id===d.active);usePatient(i<0?0:i);return true}catch(e){return false}}
@@ -3512,7 +3545,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&VT.rec)vtStop()});
 
 // ---------- presets: save the current selections on a template and reload them later ----------
 const PKEY='notilePresets_v1';let PRESETS={};
-try{PRESETS=JSON.parse(localStorage.getItem(PKEY)||'{}')||{}}catch(e){PRESETS={}}
+try{PRESETS=JSON.parse(advNew(localStorage.getItem(PKEY))||'{}')||{}}catch(e){PRESETS={}}
 function savePresets(){try{localStorage.setItem(PKEY,JSON.stringify(PRESETS))}catch(e){}}
 function fillPresets(keep){const l=PRESETS[cur.id]||[],v=keep!=null?String(keep):'';
   $('psel').innerHTML=`<option value="">${l.length?'Choose a preset':'No presets yet'}</option>`+l.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('');$('psel').value=v;
