@@ -15,6 +15,20 @@ Build your own templates with **+ New template**: add sections and fields (short
 - Check before copying covers every procedure in the visit, and a shared question answered in one procedure counts for all.
 - ✕ takes a procedure out of the visit. Adding or removing a procedure rebuilds the note, so hand edits are cleared. The visit is kept with the patient's draft.
 
+## Prescribing (SDCEP)
+
+In **Unscheduled care** and Practice **Urgent care**, tick Antibiotics as prescribed, or pick pain relief, an antifungal or diazepam under *Also prescribing*. The regimens, supplies, cautions and "do not prescribe" rules come from SDCEP *Drug Prescribing for Dentistry* (web edition, based on BNF 92, bacterial infections section revised May to June 2026); each box links to the SDCEP page it uses.
+
+- **Checks first.** Each drug type has one short set of checks (allergy, warfarin, statin, pregnancy and so on). Nothing goes in the note until they are answered. Warfarin already recorded in any of the patient's templates counts.
+- **SDCEP's choice is starred** for the checks and the diagnosis: phenoxymethylpenicillin for an abscess, metronidazole for pericoronitis or necrotising disease, metronidazole for an abscess with penicillin allergy.
+- **The prescription writes itself:** drug, strength, dose, frequency, days and supply for adults; dose by age for under 18s, with the preparation and quantity typed. Where SDCEP gives a range, a mg/kg ceiling or doses by weight, you type the dose.
+- **Do not prescribe** stops the line going into the note unless you type a reason, and the reason is written with it. Changing the drug, age or warning clears a typed dose or reason.
+- Where SDCEP gives no rule the box says to check the BNF. It doesn't replace the BNF interaction checker.
+- Advice points for the drug chosen (alcohol, INR check, escort and so on) appear in the Discussion, and in the consent letter in plain words.
+- Presets don't store the checks, age, typed doses or reasons.
+
+`tests/sdcep-doses.js` holds the doses transcribed separately from the SDCEP pages. If SDCEP changes one, change it there first, then in `index.html`. SDCEP lists changes on its [updates page](https://www.sdcepdentalprescribing.nhs.scot/guidance/updates/).
+
 ## Consent letter to the patient
 
 **Letters → Consent letter to patient** writes a plain-language letter from what was ticked in the Discussion of the template you last opened for this patient, or of every procedure in this visit:

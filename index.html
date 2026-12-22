@@ -419,6 +419,13 @@ dialog.ccdlg[open]{display:flex;flex-direction:column}
 .chopts label{display:flex;align-items:center;gap:6px;cursor:pointer}
 .chopts input{accent-color:var(--teal);width:17px;height:17px;margin:0}
 .chopts[hidden]{display:none}
+.rxr>b{white-space:pre-line}
+.pdres a{color:var(--teal);font-weight:600}
+.rxam,.rxno{border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;border:1px solid var(--gapln);background:var(--gapbg)}
+.pdres .rxam small,.pdres .rxno small{color:var(--fg)}
+.rxno{border-color:#C2303A;background:rgba(194,48,58,.10)}
+.pdres b.rxno,.pdres b.rxneed{font-size:.95rem}
+.pdres b.rxneed{color:var(--gapink);background:var(--gapbg);border:1px solid var(--gapln);border-radius:8px;padding:8px 10px}
 .infobox .clflag{color:var(--fg);background:var(--gapbg);border:1px solid var(--gapln);border-radius:8px;padding:6px 10px;margin-top:6px}
 /* Hospital / Practice setting */
 .mode{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
@@ -711,6 +718,176 @@ function MRONJ(gate=()=>true){const y=s=>gate(s)&&s.mronj==='Yes',osteo=s=>y(s)&
    note:s=>{const r=mrRisk(s);return r?`${r.risk}. ${r.why}`:''}}]}
 const xlaRisk=s=>{const n=(s.tooth||[]).length;if(/^Surgical/.test(s.tech||'')||n>3)return 'Higher bleeding risk';return n?'Low bleeding risk':''};
 const emergRisk=s=>has(s,'tx','Extraction')?((s.tooth||[]).length>3?'Higher bleeding risk':'Low bleeding risk'):has(s,'tx','Incision and drainage')?'Low bleeding risk':'';
+// ---------- prescribing (SDCEP Drug Prescribing for Dentistry, web edition: BNF 92; bacterial infections section revised May–June 2026) ----------
+// Every dose, supply, "do not prescribe" and caution below is from the SDCEP page linked under it. Where SDCEP gives no rule the app
+// says "check the BNF" and does not make one up. A drug SDCEP says not to prescribe stays out of the note until a reason is typed.
+const RXU='https://www.sdcepdentalprescribing.nhs.scot/guidance/',RXNONE='None of these',RXAD='Adult (18 or over)',RXCH='Under 18';
+const RX_A=['Phenoxymethylpenicillin','Amoxicillin','Metronidazole','Phenoxymethylpenicillin + metronidazole','Clindamycin (second line)','Clarithromycin (second line)'];
+const RX_P=['Paracetamol','Ibuprofen','Ibuprofen and paracetamol, alternated'];
+const RX_F=['Miconazole gel (denture stomatitis)','Nystatin suspension (denture stomatitis)','Miconazole cream (angular cheilitis)','Fluconazole (extensive or severe candidosis)'];
+const RX_Z=['2.5 mg','5 mg','10 mg'];
+const RXC={a:['Penicillin allergy','Cephalosporin allergy','Metronidazole allergy','Takes warfarin','Takes a statin','Pregnant or breastfeeding','Kidney impairment','Liver impairment','QT prolongation risk','Diarrhoea at present',RXNONE],
+  p:['NSAID or aspirin allergy, or asthma set off by them','Already takes an NSAID','Takes low-dose aspirin','Takes an anticoagulant','Bleeding disorder','Ulcer or GI bleed, past or present','Heart or circulatory disease','Severe heart failure','Aged over 65','Pregnant or breastfeeding','Kidney impairment','Liver impairment',RXNONE],
+  f:['Takes warfarin','Takes a statin','Pregnant or breastfeeding','Liver impairment',RXNONE],
+  z:['Elderly or debilitated','Pregnant or breastfeeding','Liver impairment','Lung disease or sleep apnoea','Takes opioids or other sedatives','No escort available',RXNONE]};
+const rxOn={a:s=>/^Prescribed/.test(s.abx||''),p:s=>has(s,'rxo','Pain relief'),f:s=>has(s,'rxo','Antifungal'),z:s=>has(s,'rxo','Diazepam for anxiety')};
+const rxAny=s=>'apfz'.split('').some(g=>rxOn[g](s));
+const rxTicks=(s,g)=>Array.isArray(s['rxc'+g])?s['rxc'+g]:[];
+// warfarin recorded in any of this patient's templates counts here too
+const rxAcd=(s,re)=>re.test(s.acd||'')||Object.values(state||{}).some(x=>x&&re.test(x.acd||''));
+const rxHas=(s,c)=>'apfz'.split('').some(g=>rxTicks(s,g).includes(c))||(c==='Takes warfarin'&&rxAcd(s,/^Warfarin/))||(c==='Takes an anticoagulant'&&(rxHas(s,'Takes warfarin')||rxAcd(s,/^(Apixaban|Rivaroxaban|Low molecular)/)));
+const rxDone=(s,g)=>rxTicks(s,g).length>0||!!(s['rxc'+g+'__o']||'').trim();
+function rxChkTxt(s,g){const l=RXC[g].filter(c=>c!==RXNONE&&(rxTicks(s,g).includes(c)||((c==='Takes warfarin'||c==='Takes an anticoagulant')&&rxHas(s,c))));
+  const lc=x=>/^(NSAID|QT)/.test(x)?x:x.charAt(0).toLowerCase()+x.slice(1);return l.length?l.map(lc).join(', '):rxTicks(s,g).includes(RXNONE)?'no relevant allergy, condition or medicine':''}
+// age in years: adults 99, unknown null; "8 months" and "8m" are read as months
+function rxAge(s){if(s.rxwho===RXAD)return 99;if(s.rxwho!==RXCH)return null;const m=String(s.rxage||'').trim().toLowerCase().match(/^(\d+(?:[.,]\d+)?)\s*([a-z]*)/);if(!m)return null;
+  const n=parseFloat(m[1].replace(',','.')),a=/^m/.test(m[2])?n/12:/^w/.test(m[2])?n/52:/^d/.test(m[2])?n/365:n;return a>=18?null:a}
+const rxAgeTxt=s=>{const t=String(s.rxage||'').trim();return /^\d+$/.test(t)?`${t} year${t==='1'?'':'s'}`:t};
+const rxBand=(b,a)=>b.find(x=>a>=x[0]&&a<x[1]);
+const RXD={
+  pen:{n:'Phenoxymethylpenicillin',u:'bacterial-infections/dental-abscess/first-line-antibiotics/phenoxymethylpenicillin/',f:'250 mg tablets',w:'tablet',each:2,mg:'500 mg',per:4,fr:'four times daily',sev:[4,'1 g'],tail:', on an empty stomach (30 minutes before food or 2 hours after)',
+    ch:[[.5,1,'62.5 mg'],[1,6,'125 mg'],[6,12,'250 mg'],[12,18,'500 mg']],chf:'250 mg tablets, or oral solution 125 mg/5 ml or 250 mg/5 ml (sugar-free available)',chs:a=>a<12?'up to 12.5 mg/kg four times daily':'up to 1 g four times daily',lo:'under 6 months'},
+  amox:{n:'Amoxicillin',u:'bacterial-infections/dental-abscess/first-line-antibiotics/amoxicillin/',up:'bacterial-infections/acute-periodontal-conditions/amoxicillin/',f:'500 mg capsules',w:'capsule',each:1,mg:'500 mg',per:3,fr:'three times daily',sev:[2,'1 g'],tail:'',
+    ch:[[.5,1,'125 mg'],[1,5,'250 mg'],[5,12,'500 mg'],[12,18,'500 mg']],chf:'250 mg capsules, or oral suspension 125 mg/5 ml or 250 mg/5 ml (sugar-free available)',chs:a=>a<12?'up to 30 mg/kg (maximum 1 g) three times daily':'double the dose: 1 g three times daily',lo:'under 6 months'},
+  met:{n:'Metronidazole',u:'bacterial-infections/dental-abscess/first-line-antibiotics/metronidazole/',up:'bacterial-infections/acute-periodontal-conditions/metronidazole/',f:'400 mg tablets',w:'tablet',each:1,mg:'400 mg',per:3,fr:'three times daily',tail:'',
+    ch:[[1,3,'50 mg'],[3,7,'100 mg','twice daily'],[7,10,'100 mg'],[10,18,'200 mg']],chf:'200 mg tablets, or oral suspension 200 mg/5 ml',lo:'under 1 year (not licensed)'},
+  cli:{n:'Clindamycin',u:'bacterial-infections/dental-abscess/second-line-antibiotics/clindamycin/',f:'300 mg capsules',w:'capsule',each:1,mg:'300 mg',per:4,fr:'four times daily',sev:[0,'450 mg'],tail:', swallowed with a full glass of water',days:5,
+    ch:[[12,18,'300 mg']],chAd:true,chs:()=>'up to 450 mg four times daily if necessary',chf:'300 mg capsules',lo:'under 12'},
+  cla:{n:'Clarithromycin',u:'bacterial-infections/dental-abscess/second-line-antibiotics/clarithromycin/',f:'500 mg tablets',w:'tablet',each:1,mg:'500 mg',per:2,fr:'twice daily',tail:'',days:5,
+    ch:[[1,12,'','twice daily','by weight: 8–11 kg 62.5 mg, 12–19 kg 125 mg, 20–29 kg 187.5 mg, 30–40 kg 250 mg, twice daily'],[12,18,'','twice daily','250–500 mg twice daily']],chf:'250 mg tablets (not licensed under 12), or oral suspension 125 mg/5 ml or 250 mg/5 ml',lo:'under 1 year'},
+  par:{n:'Paracetamol',u:'odontogenic-pain/analgesics/paracetamol/',f:'500 mg tablets',w:'tablet',each:2,mg:'1 g',per:4,fr:'four times daily',tail:'',days:5,
+    ch:[[.5,2,'120 mg'],[2,4,'180 mg'],[4,6,'240 mg'],[6,8,'240–250 mg'],[8,10,'360–375 mg'],[10,12,'480–500 mg'],[12,16,'','four times daily','480–750 mg four times daily'],[16,18,'','four times daily','500 mg to 1 g four times daily']],cht:' (maximum 4 doses in 24 hours)',chf:'500 mg tablets or soluble tablets, or oral suspension 120 mg/5 ml or 250 mg/5 ml',lo:'under 6 months'},
+  ibu:{n:'Ibuprofen',u:'odontogenic-pain/analgesics/ibuprofen/',f:'400 mg tablets',w:'tablet',each:1,mg:'400 mg',per:4,fr:'four times daily',tail:', preferably after food',days:5,
+    ch:[[.5,1,'50 mg'],[1,4,'100 mg','three times daily'],[4,7,'150 mg','three times daily'],[7,10,'200 mg','three times daily'],[10,12,'300 mg','three times daily'],[12,18,'','four times daily','300–400 mg four times daily']],chf:'oral suspension 100 mg/5 ml, or 200 mg tablets',lo:'under 6 months'}};
+const rxKeys=s=>({[RX_A[0]]:['pen'],[RX_A[1]]:['amox'],[RX_A[2]]:['met'],[RX_A[3]]:['pen','met'],[RX_A[4]]:['cli'],[RX_A[5]]:['cla']}[s.rxd]||[]);
+const rxPKeys=s=>({[RX_P[0]]:['par'],[RX_P[1]]:['ibu'],[RX_P[2]]:['ibu','par']}[s.rxp]||[]);
+const rx2nd=s=>/second line/.test(s.rxd||'');
+const rxPerio=s=>/^(Pericoronitis|Necrotising)/.test(s.rxfor||'')||(!s.rxfor&&odxOf(s).includes('Pericoronitis')&&!/abscess/.test(s.pdx||''));
+const rxDays=s=>s.rxlen==='3 days'?3:s.rxlen==='5 days'?5:rxPerio(s)?3:5;
+const rxSev=s=>s.rxsev==='Severe infection dose';
+const rxCap=s=>['Takes low-dose aspirin','Heart or circulatory disease','Aged over 65'].some(c=>rxHas(s,c));
+const rxPPI=s=>rxOn.p(s)&&rxPKeys(s).includes('ibu')&&['Takes low-dose aspirin','Aged over 65','Ulcer or GI bleed, past or present'].some(c=>rxHas(s,c));
+// one drug's line: {t} ready to write, {need} something to type first, {no} SDCEP gives no dose
+function rxLine(s,k,doseId,formId){const d=RXD[k],a=rxAge(s),days=d.days||rxDays(s),sev=!!d.sev&&rxSev(s)&&'pen amox cli'.includes(k),pl=n=>`${n} ${d.w}${n===1?'':'s'}`;
+  if(a===null)return {need:s.rxwho===RXCH?'Type the age in years or months (under 18) for the dose.':'Choose adult or under 18 for the dose.'};
+  if(a===99){const cap=k==='ibu'&&rxCap(s);
+    if(sev&&!d.sev[0])return {t:`${d.n} ${d.sev[1]} ${d.fr} for ${days} days${d.tail}.`,hint:'SDCEP gives this dose but not a supply: add the capsules and quantity below.'};
+    const e=sev?d.sev[0]:d.each,mg=sev?d.sev[1]:d.mg,per=cap?3:d.per;
+    return {t:`${d.n} ${d.f}, ${pl(e)}${e>1?` (${mg})`:''} ${cap?'three times daily':d.fr} for ${days} days${d.tail}. Supply ${pl(e*per*days)}.${cap?' Maximum 1200 mg daily.':''}`}}
+  const b=rxBand(d.ch,a);if(!b)return {no:`SDCEP gives no ${d.n.toLowerCase()} dose ${d.lo}. Speak to a specialist or the child’s doctor.`};
+  const typed=(s[doseId]||'').trim(),form=(s[formId]||'').trim(),fr=b[3]||d.fr,lim=sev?d.chs(a):b[4];
+  if(lim&&!typed)return {need:`Type the dose below. SDCEP: ${lim}.`,dose:true};
+  if(d.chAd&&!sev)return {t:`${d.n} ${d.f}, ${pl(d.each)} ${fr} for ${days} days${d.tail} (age ${rxAgeTxt(s)}). Supply ${pl(d.each*d.per*days)}.`};
+  return {t:`${d.n} ${lim?typed:b[2]} ${fr}${d.cht||''} for ${days} days${d.tail} (age ${rxAgeTxt(s)}).${form?` Supplied as ${form}.`:''}`,dose:!!lim,hint:form?'':`Preparations: ${d.chf}.`}}
+const RXBNF=c=>`${c}: SDCEP gives no rule here. Check the BNF first.`;
+function rxWarnA(s,keys){const no=[],am=[],h=c=>rxHas(s,c);
+  keys.forEach(k=>{if(k==='pen'||k==='amox'){if(h('Penicillin allergy'))no.push('Penicillin allergy: no penicillin after anaphylaxis, urticaria or an immediate rash.');
+      if(h('Cephalosporin allergy'))am.push('Cephalosporin allergy: some cross-allergy with penicillins, so use with caution.');
+      if(h('Kidney impairment'))am.push('Kidney impairment: the dose may need reducing if it is severe.');
+      if(h('Takes warfarin'))am.push('Warfarin: check the INR 4–7 days after starting the antibiotic.')}
+    if(k==='met'){if(h('Metronidazole allergy'))no.push('Metronidazole allergy.');if(h('Takes warfarin'))no.push('Warfarin: do not prescribe metronidazole.');am.push('No alcohol during the course and for at least 48 hours after it.')}
+    if(k==='cli'){if(h('Diarrhoea at present'))no.push('Diarrhoea: do not prescribe clindamycin.');am.push('Causes antibiotic-associated colitis more often than other antibiotics: stop at once if diarrhoea develops.');if(h('Takes warfarin'))am.push(RXBNF('Warfarin'));if(h('Kidney impairment'))am.push(RXBNF('Kidney impairment'))}
+    if(k==='cla'){if(h('Takes warfarin'))no.push('Warfarin: do not prescribe clarithromycin.');if(h('Takes a statin'))no.push('Statin: do not prescribe clarithromycin.');if(h('Pregnant or breastfeeding'))no.push('Pregnant or breastfeeding: do not prescribe clarithromycin.');
+      if(h('QT prolongation risk'))am.push('QT prolongation risk (including electrolyte disturbance): use with caution.');if(h('Kidney impairment'))am.push('Kidney impairment: use with caution.');if(h('Liver impairment'))am.push('Liver impairment: use with caution.')}
+    else{if(h('Pregnant or breastfeeding'))am.push(RXBNF('Pregnant or breastfeeding'));if(h('Liver impairment'))am.push(RXBNF('Liver impairment'))}
+    if(k==='met'&&h('Kidney impairment'))am.push(RXBNF('Kidney impairment'))});
+  if(rxPerio(s)&&keys.includes('pen'))am.push('For pericoronitis and necrotising disease SDCEP lists metronidazole first, or amoxicillin.');
+  if(rxPerio(s)&&rxDays(s)===5&&!rx2nd(s))am.push('SDCEP’s course for this is 3 days.');
+  if(rx2nd(s))am.unshift('Second line: for no response to a full first-line course (once you have reviewed adherence, local measures and the diagnosis) or severe spreading infection. Refer, or speak to a specialist, before prescribing.');
+  return {no:[...new Set(no)],am:[...new Set(am)]}}
+function rxWarnP(s,keys){const no=[],am=[],h=c=>rxHas(s,c);if(keys.includes('ibu')){
+    if(h('NSAID or aspirin allergy, or asthma set off by them'))no.push('NSAID or aspirin hypersensitivity: avoid all NSAIDs.');if(h('Severe heart failure'))no.push('Severe heart failure: do not prescribe an NSAID.');if(h('Already takes an NSAID'))no.push('Already takes an NSAID: do not add another.');
+    if(h('Takes an anticoagulant'))am.push('Anticoagulant: use an NSAID with caution (bleeding).');if(h('Bleeding disorder'))am.push('Bleeding disorder: use an NSAID with caution.');
+    if(!h('Takes low-dose aspirin')&&rxAcd(s,/^Antiplatelet/))am.push(RXBNF('Antiplatelet'));
+    if(h('Ulcer or GI bleed, past or present'))am.push('Ulcer or GI bleed: try paracetamol alone first; an NSAID needs a PPI with it.');
+    if(h('Takes low-dose aspirin'))am.push('Low-dose aspirin: ibuprofen up to 1200 mg daily with a PPI, or ask the GP. It may reduce the aspirin’s benefit.');
+    if(h('Heart or circulatory disease'))am.push('Heart or circulatory disease: use with caution, up to 1200 mg daily. Ask the GP before going higher.');
+    if(h('Aged over 65'))am.push('Aged over 65: higher GI, kidney and heart risk. Up to 1200 mg daily, with a PPI.');
+    if(h('Pregnant or breastfeeding'))am.push('Pregnant or breastfeeding: NSAIDs need caution. Check the BNF first.');if(h('Kidney impairment'))am.push('Kidney impairment: NSAIDs may worsen it. Check the BNF first.');if(h('Liver impairment'))am.push(RXBNF('Liver impairment'))}
+  if(keys.includes('par')){am.push('Ask what paracetamol they have already taken, including in other medicines'+(rxAge(s)===99?': no more than 8 x 500 mg in 24 hours.':'.'));if(h('Liver impairment')&&!keys.includes('ibu'))am.push(RXBNF('Liver impairment'))}
+  return {no,am:[...new Set(am)]}}
+const RXFD={[RX_F[0]]:{u:'fungal-infections/denture-stomatitis/miconazole/',az:'miconazole',lo:2,t:'Miconazole oromucosal gel 20 mg/g, a pea-sized amount to the fitting surface of the upper denture after food four times daily for 7 days. Supply 15 g tube.'},
+  [RX_F[1]]:{u:'fungal-infections/denture-stomatitis/nystatin/',lo:0,t:'Nystatin oral suspension 100,000 units/ml, 1 ml after food four times daily for 7 days. Supply 30 ml.'},
+  [RX_F[2]]:{u:'fungal-infections/angular-cheilitis/miconazole-cream/',az:'miconazole',lo:18,t:'Miconazole cream 2%, applied to the angles of the mouth twice daily. Supply 30 g tube.'},
+  [RX_F[3]]:{u:'fungal-infections/candidosis/fluconazole/',az:'fluconazole',lo:.5,t:'Fluconazole 50 mg capsules, 4 capsules (200 mg) once on the first day, then 2 capsules (100 mg) once daily, for 7 days. Supply 16 capsules.'}};
+function rxLineF(s){const d=RXFD[s.rxf],a=rxAge(s);if(!d)return {};if(a===null)return {need:s.rxwho===RXCH?'Type the age in years or months (under 18) for the dose.':'Choose adult or under 18 for the dose.'};
+  if(a<d.lo)return {no:d.lo===18?'Check the child regimen on the SDCEP page before prescribing.':`SDCEP gives no dose under ${d.lo===.5?'6 months':d.lo+' years'}.`};
+  const ag=a===99?'':` Age ${rxAgeTxt(s)}.`;
+  if(s.rxf===RX_F[3]&&a<12){const v=(s.rxdosf||'').trim();return v?{t:`Fluconazole ${v} for 7 days (age ${rxAgeTxt(s)}).`,dose:true,hint:'Preparations: 50 mg capsules, or oral suspension 50 mg/5 ml.'}:{need:'Type the doses below. SDCEP: 6 mg/kg on the first day (maximum 400 mg), then 3 mg/kg daily (maximum 200 mg).',dose:true}}
+  return {t:d.t+ag}}
+function rxWarnF(s){const d=RXFD[s.rxf],no=[],am=[],h=c=>rxHas(s,c);if(!d)return {no,am};
+  if(d.az){if(h('Takes warfarin'))no.push(`Warfarin: do not prescribe ${d.az}${s.rxf===RX_F[3]?'':', even as a topical'}.`);if(h('Takes a statin'))no.push(`Statin: do not prescribe ${d.az}${s.rxf===RX_F[3]?'':', even as a topical'}.`)}
+  if(h('Pregnant or breastfeeding'))am.push(RXBNF('Pregnant or breastfeeding'));if(h('Liver impairment')&&d.az)am.push(RXBNF('Liver impairment'));
+  if(/denture/.test(s.rxf))am.push('Local measures come first, and adjust or replace a denture that is causing it. The antifungal is an addition.');
+  if(s.rxf===RX_F[3])am.push('For severe or extensive infection, or when topical treatment is unsuitable or hasn’t worked. Not needed routinely for denture stomatitis.');
+  return {no,am}}
+function rxLineZ(s){const a=rxAge(s);if(!s.rxz)return {};if(a===null)return {need:'Choose adult or under 18 first.'};if(a<18)return {no:'SDCEP doesn’t recommend diazepam for children: its effect is unpredictable.'};
+  return {t:s.rxz==='2.5 mg'?'Diazepam 2.5 mg (half the adult dose), 2 hours before the procedure.':s.rxz==='10 mg'?'Diazepam 5 mg tablets, 2 tablets (10 mg) 2 hours before the procedure. Supply 2 tablets.':'Diazepam 5 mg tablets, 1 tablet 2 hours before the procedure. Supply 1 tablet.'}}
+function rxWarnZ(s){const no=[],am=[],h=c=>rxHas(s,c);if(h('No escort available'))no.push('No escort: every patient needs one after diazepam.');
+  if(h('Elderly or debilitated')&&s.rxz==='5 mg')am.push('Elderly or debilitated: SDCEP halves the adult dose (2.5 mg).');if(h('Elderly or debilitated')&&s.rxz==='10 mg')am.push('Elderly or debilitated: SDCEP halves the adult dose.');
+  if(s.rxz==='10 mg')am.push('10 mg only if 5 mg isn’t enough.');
+  ['Pregnant or breastfeeding','Liver impairment','Lung disease or sleep apnoea','Takes opioids or other sedatives'].forEach(c=>{if(h(c))am.push(RXBNF(c))});am.push('Escort needed, and no driving.');return {no,am}}
+// everything about one group: lines, warnings, whether it can go in the note
+function rxG(s,g){if(!rxOn[g](s))return {L:[],W:{no:[],am:[]},ok:false};
+  const pick={a:s.rxd,p:s.rxp,f:s.rxf,z:s.rxz}[g],L=g==='a'?rxKeys(s).map(k=>rxLine(s,k,'rxdosa','rxfrma')):g==='p'?rxPKeys(s).map(k=>rxLine(s,k,'rxdosp','rxfrmp')):g==='f'?(pick?[rxLineF(s)]:[]):(pick?[rxLineZ(s)]:[]);
+  const W=!pick?{no:[],am:[]}:g==='a'?rxWarnA(s,rxKeys(s)):g==='p'?rxWarnP(s,rxPKeys(s)):g==='f'?rxWarnF(s):rxWarnZ(s),why=(s['rxov'+g]||'').trim(),known=L.length>0;
+  return {pick,known,L,W,why,ok:known&&rxDone(s,g)&&L.every(x=>x.t)&&(!W.no.length||!!why)}}
+function rxNote(s,g){const r=rxG(s,g);if(r.pick&&!r.known)return r.pick;if(!r.ok)return '';
+  return r.L.map(x=>x.t).join('\nPrescription: ')+(g==='p'&&r.L.length>1?' Alternate them: ibuprofen first, then paracetamol 2 hours later, and so on.':'')+(r.W.no.length?`\nPrescribed despite: ${r.W.no.map(x=>x.replace(/\.$/,'')).join('; ')}. Reason: ${r.why.replace(/\.$/,'')}.`:'')}
+const RXNAME={a:'antibiotic',p:'pain relief',f:'antifungal',z:'diazepam'};
+function rxBox(s,g){const r=rxG(s,g),sm=x=>`<small>${esc(x)}</small>`;
+  if(!r.pick)return `<div class="pdres">${sm(g==='a'?(rxDone(s,'a')&&!rxFirst(s)?'No SDCEP first-line antibiotic fits these checks. Speak to a specialist before prescribing, and to the GP or anticoagulant service if a medicine is the problem.':'Pick the antibiotic for the SDCEP regimen.'):`Pick the ${g==='z'?'dose':'drug'} for the SDCEP regimen.`)}</div>`;
+  if(!r.known)return `<div class="pdres">${sm('No SDCEP regimen held for this one. Add the dose under Prescription details.')}</div>`;
+  const urls=g==='a'?rxKeys(s).map(k=>[RXD[k].n,rxPerio(s)&&RXD[k].up||RXD[k].u]):g==='p'?rxPKeys(s).map(k=>[RXD[k].n,RXD[k].u]):g==='f'?[[s.rxf.split(' (')[0],RXFD[s.rxf].u]]:[['Diazepam','anxiety/diazepam/']];
+  let h='';r.L.forEach(x=>{if(x.t)h+=`<b>${esc(x.t)}</b>`;if(x.need)h+=`<b class="rxneed">${esc(x.need)}</b>`;if(x.no)h+=`<b class="rxno">${esc(x.no)}</b>`;if(x.hint)h+=sm(x.hint)});
+  if(g==='p'&&r.L.length>1)h+=sm('Ibuprofen first, then paracetamol 2 hours later, and so on, within the daily dose of each.');
+  if(r.W.no.length)h+=`<div class="rxno"><b>SDCEP: do not prescribe</b>${r.W.no.map(sm).join('')}${sm(r.why?'Going in the note with your reason.':`Kept out of the note. ${rxAlt(s,g)}Or type your reason below to prescribe it anyway.`)}</div>`;
+  if(!rxDone(s,g))h+=`<div class="rxam">${sm(`Answer the ${RXNAME[g]} checks above. The prescription goes into the note once you have.`)}</div>`;
+  if(r.W.am.length)h+=`<div class="rxam">${r.W.am.map(x=>sm('• '+x)).join('')}</div>`;
+  h+=`<small>${urls.map(([n,u])=>`<a href="${RXU+u}" target="_blank" rel="noopener">SDCEP: ${esc(n.toLowerCase())}</a>`).join(' · ')}. Based on BNF 92. Check the BNF for other interactions.</small>`;
+  return `<div class="pdres rxr">${h}</div>`}
+// SDCEP's first choice that these checks allow
+function rxFirst(s){const o=rxPerio(s)?[['met',RX_A[2]],['amox',RX_A[1]]]:[['pen',RX_A[0]],['met',RX_A[2]]],q={...s,rxd:''};const f=o.find(([k])=>!rxWarnA(q,[k]).no.length);return f?f[1]:''}
+function rxAlt(s,g){if(g==='a'){const f=rxFirst(s);return f&&f!==s.rxd?`SDCEP’s choice with these checks: ${f.toLowerCase()}. `:'No first-line option fits these checks: speak to a specialist. '}
+  if(g==='p')return 'Paracetamol is the alternative. ';if(g==='f')return s.rxf===RX_F[2]?'Ask for advice on an alternative. ':'Nystatin is the alternative. ';return ''}
+function abxBox(s){const sm=x=>`<small>${x}</small>`,pain=(/pulpitis/.test(s.dx||'')||odxOf(s).some(x=>/^Dry socket/.test(x)))&&!/abscess/.test(s.pdx||'')&&!odxOf(s).includes('Pericoronitis')&&!/^(Febrile|Spreading)/.test(s.sys||'');
+  return `<div class="pdres">${pain?`<div class="rxam">${sm('SDCEP: antibiotics don’t treat the pain of pulpitis or dry socket. Use pain relief and local measures.')}</div>`:''}
+  ${sm('<b>To hospital now:</b> marked trismus, floor of mouth swelling, difficulty breathing or swallowing, rapidly spreading cellulitis, or any concern in an immunocompromised patient. 999 for airway compromise or sepsis.')}
+  ${sm('An antibiotic goes with drainage or removing the cause, not instead of it. Ring secondary care early if the patient is immunocompromised.')}</div>`}
+// typed doses and reasons belong to one drug, age and warning: clear them when that changes
+function rxGuard(s){if(!('rxo' in s||'rxk' in s||s.abx))return;const K=s.rxk||{},w=g=>rxG(s,g).W.no.join('|');
+  const ks={rxdosa:[s.rxd,s.rxwho,s.rxage,s.rxsev],rxfrma:[s.rxd,s.rxwho,s.rxage],rxdosp:[s.rxp,s.rxwho,s.rxage],rxfrmp:[s.rxp,s.rxwho,s.rxage],rxdosf:[s.rxf,s.rxwho,s.rxage],rxova:[s.rxd,w('a')],rxovp:[s.rxp,w('p')],rxovf:[s.rxf,w('f')],rxovz:[s.rxz,w('z')]};
+  Object.keys(ks).forEach(id=>{const k=ks[id].map(x=>x||'').join('~');if(!(s[id]||'').trim()){delete K[id];return}
+    if(K[id]===undefined)K[id]=k;else if(K[id]!==k){s[id]='';delete K[id];const el=document.querySelector(`#form [data-f="${id}"]`);if(el)el.value=''}});
+  if(Object.keys(K).length)s.rxk=K;else delete s.rxk}
+function RX(){const A=rxOn.a,P=rxOn.p,F=rxOn.f,Z=rxOn.z,kid=s=>s.rxwho===RXCH,q={noNote:true,noOth:true},nd=(g,i)=>s=>rxG(s,g).L.some(x=>x.dose),bad=g=>s=>rxG(s,g).W.no.length>0&&rxG(s,g).L.every(x=>!x.no);
+  const chk=(g,l)=>M('rxc'+g,l,RXC[g],{when:rxOn[g],excl:RXNONE,gapReq:true,noteFn:s=>rxChkTxt(s,g),sug:s=>RXC[g].filter(c=>(c==='Takes warfarin'||c==='Takes an anticoagulant')&&rxHas(s,c)&&!rxTicks(s,g).includes(c)),sugWhy:()=>'★ already recorded for this patient, and counted'});
+  const why=g=>X('rxov'+g,'Reason for prescribing despite the warning',{when:bad(g),noNote:true,gapReq:true}),line=g=>({id:'rxl'+g,type:'info',label:'Prescription',when:rxOn[g],html:s=>rxBox(s,g),note:s=>rxNote(s,g)});
+  const dose=(g,when)=>X('rxdos'+g,'Dose to prescribe',{when,noNote:true,short:true,gapReq:true,ph:'e.g. 250 mg'}),form=(g,keys)=>X('rxfrm'+g,'Preparation and quantity',{when:s=>rxOn[g](s)&&kid(s)&&keys(s).length>0&&rxAge(s)!==null,noNote:true,ph:'e.g. sugar-free oral solution 125 mg/5 ml, 100 ml'});
+  return [
+  S('abx','Antibiotics',['Not indicated','Prescribed – spreading infection / systemic signs','Prescribed – not settled by local measures']),
+  {id:'abxi',type:'info',label:'SDCEP antibiotic advice',when:A,html:abxBox,note:()=>''},
+  M('rxo','Also prescribing',['Pain relief','Antifungal','Diazepam for anxiety'],q),
+  S('rxwho','Prescribing for',[RXAD,RXCH],{def:RXAD,when:rxAny,...q}),
+  X('rxage','Age',{when:s=>rxAny(s)&&kid(s),short:true,noNote:true,gapReq:true,ph:'years, or 8 months'}),
+  chk('a','Antibiotic checks'),
+  S('rxfor','Antibiotic for',['Dental abscess','Pericoronitis','Necrotising gingivitis or periodontitis'],{when:A,sug:s=>/abscess/.test(s.pdx||'')?['Dental abscess']:odxOf(s).includes('Pericoronitis')?['Pericoronitis']:[],sugWhy:()=>'★ from the diagnosis'}),
+  S('rxd','Antibiotic',RX_A,{when:A,noNote:true,sug:s=>{const f=rxDone(s,'a')&&rxFirst(s);return f?[f]:[]},sugWhy:s=>`★ SDCEP’s choice ${rxFirst(s)===(rxPerio(s)?RX_A[2]:RX_A[0])?'':'with these checks '}for ${rxPerio(s)?(/^Necro/.test(s.rxfor||'')?'necrotising disease':'pericoronitis'):'an abscess'}`}),
+  X('rx2','Specialist advice',{when:s=>A(s)&&rx2nd(s),gapReq:true,ph:'who advised it, and when'}),
+  S('rxsev','Dose',['Standard dose','Severe infection dose'],{when:s=>A(s)&&rxKeys(s).some(k=>RXD[k].sev),gapSkip:()=>true,...q}),
+  S('rxlen','Course',['3 days','5 days'],{when:s=>A(s)&&rxKeys(s).length>0&&!rx2nd(s),gapSkip:()=>true,sug:s=>rxPerio(s)?['3 days']:['5 days'],sugWhy:s=>rxPerio(s)?`★ SDCEP’s course for ${/^Necro/.test(s.rxfor||'')?'necrotising disease':'pericoronitis'}`:'★ SDCEP’s regimen; 3 to 5 days is the range',...q}),
+  dose('a',s=>A(s)&&nd('a')(s)),form('a',s=>rxKeys(s).filter(k=>k!=='cli')),line('a'),why('a'),
+  S('rxrev','Antibiotic review',['By phone at about 3 days','In person at about 3 days'],{when:s=>A(s)&&!!s.rxd,sug:s=>rxSev(s)?['In person at about 3 days']:[],sugWhy:()=>'★ SDCEP: in person for severe infection'}),
+  chk('p','Pain relief checks'),
+  S('rxp','Pain relief',RX_P,{when:P,noNote:true,sug:s=>rxDone(s,'p')&&(rxWarnP(s,['ibu']).no.length||rxHas(s,'Ulcer or GI bleed, past or present'))?[RX_P[0]]:[],sugWhy:()=>'★ safer with these checks'}),
+  dose('p',s=>P(s)&&nd('p')(s)),form('p',rxPKeys),line('p'),why('p'),
+  S('rxppi','PPI cover',['Already takes a PPI','GP contacted about a PPI','PPI prescribed'],{when:rxPPI}),
+  chk('f','Antifungal checks'),
+  S('rxf','Antifungal',RX_F,{when:F,noNote:true,sug:s=>rxHas(s,'Takes warfarin')||rxHas(s,'Takes a statin')?[RX_F[1]]:[],sugWhy:()=>'★ warfarin and statins rule out miconazole and fluconazole'}),
+  X('rxdosf','Doses to prescribe',{when:s=>F(s)&&nd('f')(s),noNote:true,gapReq:true,ph:'e.g. 120 mg on day 1, then 60 mg once daily'}),line('f'),why('f'),
+  chk('z','Diazepam checks'),
+  S('rxz','Diazepam dose',RX_Z,{when:Z,...q,sug:s=>rxDone(s,'z')?[rxHas(s,'Elderly or debilitated')?RX_Z[0]:RX_Z[1]]:[],sugWhy:()=>'★ SDCEP’s dose'}),line('z'),why('z'),
+  X('rx','Prescription details',{when:rxAny,ph:'anything to add or change'})]}
 // ---------- implant catalogue ----------
 const L=(a,b)=>{const r=[];for(let x=a;x<=b;x+=2)r.push(x);return r};
 // p: [diameter, platform/interface, lengths]
@@ -945,8 +1122,7 @@ const T=[
   ...MRONJ(s=>has(s,'tx','Extraction')),
   ...LA(),
   S('temp','Temporary',['Cavit','IRM','GIC','Cavit + GIC'],{when:s=>has(s,'tx','Temporary dressing')||has(s,'tx','Pulp extirpation')}),
-  S('abx','Antibiotics',['Not indicated','Prescribed – spreading infection / systemic signs']),
-  X('rx','Prescription',{when:s=>s.abx&&s.abx!=='Not indicated',ph:'drug, dose, frequency, duration'}),
+  ...RX(),
   M('adv','Advice',['Analgesia advice','Return if swelling increases or difficulty swallowing/breathing','Seek urgent care out of hours (NHS 24 / 111)','Keep the area clean, brushing gently','Avoid smoking','Desensitising toothpaste applied to the area','Avoid acidic food and drink','Soft diet and rest the jaw','Local heat or ice','Leave the denture out if sore'],{sug:s=>emergAdvSug(s)}),
   X('fu','Follow-up',{ph:'e.g. 2/52 for definitive tx'})]}
 ]},
@@ -1570,7 +1746,15 @@ const CL_LAY={
   'Home care':'How your cleaning at home affects how well the treatment works.',
   'Tooth preparation':'Small adjustments to the shape of some teeth so the denture sits well.',
   'Temporary today':'Today’s treatment is temporary, to manage your symptoms. You will still need definitive treatment.',
-  'Definitive treatment booked':'Your next appointment has been booked for definitive treatment.'};
+  'Definitive treatment booked':'Your next appointment has been booked for definitive treatment.',
+  'INR check':'Please have your INR checked 4 to 7 days after starting the antibiotic, as it can change the effect of warfarin.',
+  'No alcohol with metronidazole':'Do not drink alcohol while taking metronidazole, or for at least 48 hours after the last dose.',
+  'Clindamycin advice':'Swallow each clindamycin capsule with a full glass of water. Stop it and contact us straight away if you get diarrhoea.',
+  'Paracetamol limit':'Do not go over the daily limit for paracetamol, and check whether other medicines contain it.',
+  'Ibuprofen with food':'Take ibuprofen after food. Stop it if there are any signs of an allergic reaction.',
+  'Using miconazole gel':'Take out your upper denture, put a little gel on its fitting surface and put it back in. Carry on for 7 days after the area has healed.',
+  'Using nystatin':'Take your dentures out first. Rinse the liquid around your mouth, hold it near the sore area for 5 minutes, then swallow it. Carry on for 48 hours after the area has healed.',
+  'Diazepam: escort, no driving':'Please bring someone to take you home, and do not drive after taking diazepam.'};
 function clLay(k,t){if(CL_LAY[k])return CL_LAY[k];
   return String(t).replace(/^Explained that (\w)/,(m,c)=>c.toUpperCase()).replace(/^Explained why /,'Why ').replace(/^Explained the /,'The ')
     .replace(/^(.+?) (?:explained|discussed)(:|,| and )/,'$1$2').replace(/(?<! be) (?:explained|discussed)(?=[.;])/,'').replace(/\s+\./g,'.').replace(/the patient is responsible/,'you are responsible').replace(/(in) a (growing|young) patient/i,(m,i,a)=>`${i} a ${a==='young'?'':'growing '}child`).replace(/^Advised how to /,'How to ').replace(/^Advised to (\w)/,'Please $1').replace(/\btheir own\b/g,'your own')}
@@ -1682,10 +1866,9 @@ T.push({g:'Practice',id:'pcare',name:'Urgent care',practice:true,sections:[
   S('xcomp','Tooth removed',['Complete, roots checked','Root fragment retained – patient informed'],{when:pcTx('Extraction')}),
   M('xhaem','Haemostasis',['Pressure with gauze','Surgicel placed','Sutured'],{when:pcTx('Extraction'),def:['Pressure with gauze']}),
   S('idd','Drainage',['Pus drained','No pus obtained'],{when:pcTx('Incision and drainage')}),
-  S('abx','Antibiotics',['Not indicated','Prescribed – spreading infection / systemic signs']),
-  X('rx','Prescription',{when:s=>s.abx&&s.abx!=='Not indicated',ph:'drug, dose, frequency, duration'})]},
+  ...RX()]},
  {t:'Advice & follow-up',f:[
-  M('adv','Advice',['Numbness advice','Analgesia advice',...PC_DRESS,...PC_SOCKET,'When to get in touch','Antibiotic instructions','Return if swelling increases or difficulty swallowing/breathing','Seek urgent care out of hours (NHS 24 / 111)'],{def:['Analgesia advice'],
+  M('adv','Advice',['Numbness advice','Analgesia advice',...PC_DRESS,...PC_SOCKET,'When to get in touch','Antibiotic instructions','Return if swelling increases or difficulty swallowing/breathing','Seek urgent care out of hours (NHS 24 / 111)'],{def:['Analgesia advice'],sug:s=>rxOn.a(s)?['Antibiotic instructions','Return if swelling increases or difficulty swallowing/breathing']:[],
     optRel:(s,f)=>f.options.filter(o=>!(PC_SOCKET.includes(o)&&!has(s,'tx','Extraction'))&&!(PC_DRESS.includes(o)&&!pcTx('Pulp extirpation','Pulpotomy','Temporary dressing')(s))&&!(o==='Antibiotic instructions'&&!/Prescribed/.test(s.abx||''))&&!(o==='Numbness advice'&&!(pcLA(s)&&LAon(s))))}),
   S('disp','Follow-up',['Definitive treatment booked','Review appointment booked','Advised to see their own dentist','Referred','No follow-up needed']),
   X('revi','Review',{when:s=>s.disp==='Review appointment booked',short:true,ph:'e.g. 1 week'}),
@@ -2318,6 +2501,20 @@ dMore('obt',[
     I('Other teeth','Other teeth can be affected, so review radiographs are advised.')]),
   ...OUTCOME]};}
 
+// --- Prescribing: what to tell the patient about each drug (SDCEP Drug Prescribing for Dentistry)
+{const on=(g,f)=>({rel:s=>rxOn[g](s)&&f(s),sug:s=>rxOn[g](s)&&f(s)}),A=k=>s=>rxKeys(s).includes(k),P=k=>s=>rxPKeys(s).includes(k),F=n=>s=>s.rxf===RX_F[n];
+dItems('emerg','dexpect',[
+  I('Penicillin on an empty stomach','Advised to take phenoxymethylpenicillin on an empty stomach, 30 minutes before food or 2 hours after.',on('a',A('pen'))),
+  I('No alcohol with metronidazole','Advised to avoid alcohol while taking metronidazole and for at least 48 hours after the last dose.',on('a',A('met'))),
+  I('INR check','Advised to have the INR checked 4–7 days after starting the antibiotic, as it can change the effect of warfarin.',on('a',s=>rxHas(s,'Takes warfarin')&&rxKeys(s).some(k=>k==='pen'||k==='amox'))),
+  I('Clindamycin advice','Advised to swallow each clindamycin capsule with a full glass of water, and to stop it and get in touch straight away if diarrhoea develops.',on('a',A('cli'))),
+  I('Paracetamol limit',s=>rxAge(s)===99?'Advised to take no more than 8 x 500 mg paracetamol tablets in 24 hours, and to check other medicines for paracetamol.':'Advised to give no more than 4 doses of paracetamol in 24 hours, and to check other medicines for paracetamol.',on('p',P('par'))),
+  I('Ibuprofen with food','Advised to take ibuprofen after food, and to stop it if there are any signs of an allergic reaction.',on('p',P('ibu'))),
+  I('Alternate the two','Advised to take ibuprofen first, then paracetamol 2 hours later, and so on, keeping within the daily dose of each.',on('p',s=>s.rxp===RX_P[2])),
+  I('Using miconazole gel','Advised to take out the upper denture, apply the gel sparingly to its fitting surface and put it back, and to carry on for 7 days after the area has healed.',on('f',F(0))),
+  I('Using nystatin','Advised to take dentures out first, rinse the suspension around the mouth, hold it near the sore area for 5 minutes and then swallow it, and to carry on for 48 hours after healing.',on('f',F(1))),
+  I('Using miconazole cream','Advised to carry on with the cream for 10 days after the corners of the mouth have healed.',on('f',F(2))),
+  I('Diazepam: escort, no driving','Advised to come with an escort and not to drive after taking diazepam.',on('z',s=>!!s.rxz))]);}
 // --- Practice urgent care: the Unscheduled care discussion, worded for a practice
 DISC.pcare={after:'Diagnosis',f:DISC.emerg.f.map(f=>f.type!=='disc'?f:{...f,items:f.items.filter(it=>it.k!=='Emergency care only')})};
 dItems('pcare','dexpect',[
@@ -2325,6 +2522,7 @@ dItems('pcare','dexpect',[
   I('Definitive treatment booked','Definitive treatment options discussed and the next appointment booked.')]);
 // --- Unscheduled care: conditions beyond the pulp and apex, each explained in its own point
 function emergAdvSug(s){const o=odxOf(s),a=[],add=(...x)=>x.forEach(v=>{if(!a.includes(v))a.push(v)});
+  if(rxOn.a(s))add('Antibiotic instructions','Return if swelling increases or difficulty swallowing/breathing');
   if(o.includes('Pericoronitis'))add('Analgesia advice','Keep the area clean, brushing gently');
   if(o.includes('Dry socket (alveolar osteitis)'))add('Analgesia advice','Avoid smoking','Keep the area clean, brushing gently');
   if(o.includes('TMD'))add('Analgesia advice','Soft diet and rest the jaw','Local heat or ice');
@@ -2413,7 +2611,7 @@ const SENT={
 'Hospital emergency contact number given':'Hospital emergency contact number given, with advice on what to do out of hours.',
 'Return if swelling increases or difficulty swallowing/breathing':'Advised to return urgently, or attend A&E, if swelling increases or spreads, or if there is fever or difficulty swallowing, breathing or opening the mouth.',
 'Seek urgent care out of hours (NHS 24 / 111)':'Advised to call NHS 24 on 111 for urgent dental problems out of hours.',
-'Antibiotic instructions':'Antibiotic instructions given: complete the course as prescribed, and stop and seek help if there is a rash, swelling or difficulty breathing.',
+'Antibiotic instructions':'Antibiotic instructions given: space the doses evenly through the day; at the review in about 3 days the antibiotic can be stopped if the infection has settled; stop it and seek help if there is a rash, swelling or difficulty breathing.',
 'Temporary dressing advice':'Advised that the dressing is temporary, to avoid chewing hard food on it, and to arrange definitive treatment.',
 'Tender gums after cleaning':'Advised that the teeth and gums may be tender or sensitive for a few days after cleaning, and that a desensitising toothpaste can help.',
 'Composite is fully set':'Explained that the composite is fully set and can be chewed on once the numbness has gone.',
@@ -2692,7 +2890,7 @@ function fieldHTML(f,s){
   const v=s[f.id], fid=`${cur.id}-${f.id}`;
   if(f.type==='single'||f.type==='multi'){
     const c=`<div class="chips${f.compact?' compact':''}" role="group" aria-label="${esc(f.label)}">${f.options.map((o,i)=>{const on=f.type==='multi'?(v||[]).includes(o):v===o;const cc=f.col&&ISOC[f.col(o)],sc=f.id==='fsys'?SYSCLS[o]:/^cone_/.test(f.id)?SYSCLS[f.id.slice(5)]:'';return `<button type="button" class="chip ${f.type}${cc?' fc':''}${sc?' '+sc:''}"${cc?` style="--fc:${cc[0]};--fk:${cc[1]};--fb:${cc[2]||cc[0]}" title="${f.col(o)}"`:''} aria-pressed="${on}" data-f="${f.id}" data-o="${esc(o)}">${f.labelFn?f.labelFn(o,s):esc(f.labels?f.labels[i]:o)}</button>`}).join('')}</div>`;
-    return `<div class="field" data-field="${f.id}"><span class="lbl">${f.label}${f.type==='multi'?' <small>(any)</small>':''} <span class="sgh"></span></span>${c}${otherBox(f,s)}</div>`;
+    return `<div class="field" data-field="${f.id}"><span class="lbl">${f.label}${f.type==='multi'?' <small>(any)</small>':''} <span class="sgh"></span></span>${c}${f.noOth?'':otherBox(f,s)}</div>`;
   }
   if(f.type==='disc'){
     const c=`<div class="chips" role="group" aria-label="${esc(f.label)}">${f.items.map(it=>`<button type="button" class="chip multi" aria-pressed="${(v||[]).includes(it.k)}" data-f="${f.id}" data-o="${esc(it.k)}"${typeof it.t==='string'?` title="${esc(it.t)}"`:''}>${esc(it.k)}</button>`).join('')}</div>`;
@@ -2724,7 +2922,7 @@ function fieldHTML(f,s){
   return `<div class="field" data-field="${f.id}"><div class="lblrow"><label class="lbl" for="${fid}">${f.label}</label>${dk}</div>${c}</div>`;
 }
 function sync(){
-  const s=state[cur.id];
+  const s=state[cur.id];rxGuard(s);
   cur.sections.forEach((sec,i)=>{
     let any=false;
     sec.f.forEach(f=>{const el=document.querySelector(`[data-field="${f.id}"]`);const show=!f.when||f.when(s);if(el)el.hidden=!show;if(show)any=true;
@@ -3037,7 +3235,8 @@ $('form').addEventListener('click',e=>{const ta=e.target.closest('[data-tgadd]')
   const b=e.target.closest('.chip');if(!b)return;
   const s=state[cur.id],f=allF(cur).find(x=>x.id===b.dataset.f),o=b.dataset.o;
   if(f.type==='single'){s[f.id]=s[f.id]===o?'':o;b.parentNode.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.o===s[f.id]))}
-  else{const a=Array.isArray(s[f.id])?s[f.id]:(s[f.id]?[s[f.id]]:[]);const i=a.indexOf(o);i<0?a.push(o):a.splice(i,1);s[f.id]=a;b.setAttribute('aria-pressed',i<0)}
+  else{const a=Array.isArray(s[f.id])?s[f.id]:(s[f.id]?[s[f.id]]:[]);const i=a.indexOf(o);i<0?a.push(o):a.splice(i,1);s[f.id]=f.excl&&i<0?a.filter(x=>o===f.excl?x===o:x!==f.excl):a;b.setAttribute('aria-pressed',i<0);
+    if(f.excl)b.parentNode.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',s[f.id].includes(c.dataset.o)))}
   b.classList.remove('just');void b.offsetWidth;b.classList.add('just');
   if(f.id==='itech'||f.id==='stage'){renderImps();renderBrs()}
   sync();
@@ -3084,7 +3283,7 @@ let GAPON=null;
 const gapAns=(f,s)=>{const v=s[f.id];if(f.type==='teeth')return Array.isArray(v)&&v.length>0;return !!(v&&String(v).trim())||!!other(f,s)};
 const gapLbl=f=>String(f.label||'').replace(/<[^>]*>/g,'').trim();
 function gapFor(t){const s=state[t.id];if(t.letter)return [];const off=Array.isArray(s.__off)?s.__off:[];const c=cur;cur=t;
-  try{return t.sections.filter(sec=>!off.includes(sec.t)).flatMap(sec=>sec.f.filter(f=>(f.type==='single'||f.type==='teeth')&&gapLbl(f)&&!f.noNote&&!(f.options&&!f.options.length)&&(!f.when||f.when(s))&&!(f.gapSkip&&f.gapSkip(s))&&!gapAns(f,s)).map(f=>({f,sec:sec.t,t})))}finally{cur=c}}
+  try{return t.sections.filter(sec=>!off.includes(sec.t)).flatMap(sec=>sec.f.filter(f=>(f.type==='single'||f.type==='teeth'||f.gapReq)&&gapLbl(f)&&(!f.noNote||f.gapReq||/^rx/.test(f.id))&&!(f.options&&!f.options.length)&&(!f.when||f.when(s))&&!(f.gapSkip&&f.gapSkip(s))&&!gapAns(f,s)).map(f=>({f,sec:sec.t,t})))}finally{cur=c}}
 // in a visit, a shared question (pre-op, discussion, plan) answered in one procedure counts for all of them
 function gapList(){if(cur.letter||typeof edS().__ed==='string')return [];const m=mixOf();if(!m)return gapFor(cur);
   return m.flatMap(gapFor).filter(g=>!(MIX_SHARED.includes(g.sec)&&m.some(o=>o!==g.t&&allF(o).some(f=>f.id===g.f.id&&(!f.when||f.when(state[o.id]))&&gapAns(f,state[o.id])))))}
@@ -3318,7 +3517,7 @@ function savePresets(){try{localStorage.setItem(PKEY,JSON.stringify(PRESETS))}ca
 function fillPresets(keep){const l=PRESETS[cur.id]||[],v=keep!=null?String(keep):'';
   $('psel').innerHTML=`<option value="">${l.length?'Choose a preset':'No presets yet'}</option>`+l.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join('');$('psel').value=v;
   $('pload').disabled=$('pdel').disabled=!l.length}
-function presetState(s){const o=JSON.parse(JSON.stringify(s));allF(cur).forEach(f=>{if(f.type==='text'&&f.area)delete o[f.id]});['pc','pq','interp','mhn','__ed'].forEach(k=>delete o[k]);return o}
+function presetState(s){const o=JSON.parse(JSON.stringify(s));allF(cur).forEach(f=>{if(f.type==='text'&&f.area)delete o[f.id]});['pc','pq','interp','mhn','__ed'].forEach(k=>delete o[k]);Object.keys(o).forEach(k=>{if(/^rx(c[apfz]|ov[apfz]|dos[apf]|frm[ap]|age|who|2|k|ppi|rev)(__o)?$/.test(k))delete o[k]});return o}
 $('psave').addEventListener('click',()=>{const l=PRESETS[cur.id]||(PRESETS[cur.id]=[]),name=$('pname').value.trim()||`${cur.name} ${l.length+1}`;
   const i=l.findIndex(p=>p.name.toLowerCase()===name.toLowerCase()),p={name,state:presetState(state[cur.id])};
   if(i<0)l.push(p);else l[i]=p;savePresets();fillPresets(i<0?l.length-1:i);$('pname').value='';toast(i<0?`Preset "${name}" saved`:`Preset "${name}" updated`)});

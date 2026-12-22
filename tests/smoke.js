@@ -208,4 +208,28 @@ run({name:'Notile',fn:async()=>{
     await pg.click('[data-f="dopt"][data-o="Crown"]');await pg.click('[data-t="consent"]');await pg.waitForTimeout(150);
     expect(/Direct restoration \+ Indirect \(prep \/ fit\) \(this visit\)/.test(await pg.textContent('[data-field="cinfo"]')),'visit not used as the source');
     expect(/Full-coverage crown/.test(await pg.inputValue('#out')),'visit ticks missing');await noErrors(pg)});
+  await test('prescribing: every SDCEP dose, supply and do-not-prescribe rule matches the separately transcribed table',async()=>{const pg=await page('/notile/');
+    const {n,bad}=await require('./sdcep-doses.js')(pg);expect(n>=122&&!bad.length,`${bad.length} of ${n} wrong: ${bad.slice(0,3).join(' | ')}`);await noErrors(pg)});
+  await test('prescribing: checks first, SDCEP choice starred, blocked drugs stay out of the note, nothing carries to the next patient',async()=>{const pg=await page('/notile/');
+    const c=(f,o)=>pg.click(`[data-f="${f}"][data-o="${o}"]`),note=()=>pg.inputValue('#out'),star=(f,o)=>pg.locator(`[data-f="${f}"][data-o="${o}"]`).evaluate(x=>x.classList.contains('sg'));
+    for(const id of ['emerg','pcare']){if(id==='pcare')await pg.click('[data-mode="practice"]');else await pg.click('[data-t="emerg"]');await pg.waitForTimeout(200);
+      expect(!(await pg.isVisible('[data-field="rxca"]')),id+': checks shown before prescribing');await c('abx','Not indicated');expect(!(await pg.isVisible('[data-field="rxd"]')),id+': drug shown when not indicated');
+      await c('abx','Prescribed – spreading infection / systemic signs');await c('rxd','Metronidazole');await pg.waitForTimeout(60);expect(!/Prescription:/.test(await note()),id+': written before the checks');
+      await pg.click('#copy');await pg.waitForTimeout(150);expect(/Antibiotic checks/.test(await pg.textContent('#gaplist')),id+': checks not in the gap check');
+      await c('rxca','None of these');expect(await star('rxd','Phenoxymethylpenicillin'),id+': first choice not starred');expect(/Prescription: Metronidazole 400 mg tablets/.test(await note()),id+': regimen not written');
+      await c('rxca','Penicillin allergy');expect((await pg.getAttribute('[data-f="rxca"][data-o="None of these"]','aria-pressed'))==='false','None of these should clear');expect(await star('rxd','Metronidazole'),id+': metronidazole not starred for penicillin allergy');
+      await c('rxca','Takes warfarin');await pg.waitForTimeout(60);expect(!/Prescription:/.test(await note())&&/do not prescribe metronidazole/.test(await pg.textContent('[data-field="rxla"]')),id+': warfarin should block metronidazole');
+      await pg.fill('[data-f="rxova"]','agreed with haematology');await pg.waitForTimeout(60);expect(/Prescribed despite: Warfarin.*Reason: agreed with haematology\./.test(await note()),id+': reason not written');
+      await c('rxd','Clarithromycin (second line)');await pg.waitForTimeout(60);expect((await pg.inputValue('[data-f="rxova"]'))===''&&!/Prescription:/.test(await note()),id+': old reason carried to another drug')}
+    await c('rxo','Pain relief');await c('rxwho','Under 18');await pg.fill('[data-f="rxage"]','14');await c('rxcp','None of these');await c('rxp','Ibuprofen');await pg.waitForTimeout(60);
+    expect(!/Ibuprofen/.test((await note()).split('TREATMENT')[1]),'a dose range should wait for a dose');await pg.fill('[data-f="rxdosp"]','400 mg');await pg.waitForTimeout(60);expect(/Ibuprofen 400 mg four times daily for 5 days/.test(await note()),'typed dose not written');
+    await pg.fill('[data-f="rxage"]','3');await pg.waitForTimeout(60);expect((await pg.inputValue('[data-f="rxdosp"]'))===''&&/Ibuprofen 100 mg three times daily/.test(await note()),'dose typed for one age carried to another');
+    const ps=await pg.evaluate(()=>Object.keys(presetState(state.pcare)).filter(k=>/^rx/.test(k)));expect(!ps.some(k=>/^rx(c|age|who|dos|ov|frm|k)/.test(k)),'preset would carry patient answers: '+ps);await noErrors(pg)});
+  await test('prescribing: warfarin recorded in another template counts, advice points match the drug and reach the consent letter',async()=>{const pg=await page('/notile/');
+    const c=(f,o)=>pg.click(`[data-f="${f}"][data-o="${o}"]`);await pg.click('[data-t="xla"]');await c('acd','Warfarin / other VKA');await pg.click('[data-t="emerg"]');await pg.waitForTimeout(150);
+    await c('rxo','Antifungal');await c('rxcf','None of these');await c('rxf','Miconazole gel (denture stomatitis)');await pg.waitForTimeout(60);expect(!/Prescription:/.test(await pg.inputValue('#out')),'warfarin from the Extraction template ignored');
+    await c('rxf','Nystatin suspension (denture stomatitis)');await c('abx','Prescribed – spreading infection / systemic signs');await c('rxca','None of these');await c('rxd','Amoxicillin');await pg.waitForTimeout(60);
+    const pts=await pg.$$eval('[data-f="dexpect"]',a=>a.filter(x=>!x.hidden).map(x=>x.dataset.o));expect(pts.includes('INR check')&&pts.includes('Using nystatin')&&!pts.includes('No alcohol with metronidazole'),'advice points: '+pts);
+    expect(!/complete the course/i.test(await pg.evaluate(()=>JSON.stringify(T.map(t=>allF(t).filter(f=>f.sent).map(f=>f.options.map(o=>{try{return sentOf(o,state[t.id])}catch(e){return ''}})))))),'out-of-date "complete the course" advice');
+    await pg.click('[data-addsug="dexpect"]');await pg.click('[data-t="consent"]');await pg.waitForTimeout(120);const out=await pg.inputValue('#out');expect(/Please have your INR checked/.test(out)&&/Take your dentures out first/.test(out),'patient wording missing from the consent letter');await noErrors(pg)});
 }});
