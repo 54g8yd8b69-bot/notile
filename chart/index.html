@@ -19,7 +19,7 @@
 <style>
 /* Layout: clinic workstation — tool rail on the left, Palmer chart as the hero card, note output underneath */
 :root{
-  --navy:#0B2E4A; --teal:#1C7293; --teal2:#3FA9A0;
+  --navy:#0B2E4A; --teal:#1C7293; --teal2:#3FA9A0; --tealt:#25786F; --onteal:#fff;
   --bg:#EEF3F6; --surface:#FFFFFF; --surface2:#F5F8FA; --line:#CBD7E0; --line-strong:#93A9B9;
   --fg:#10273A; --muted:#566C7D; --red:#C2303A; --red-soft:#FBE9EA; --hover:rgba(28,114,147,.10);
   --tooth:#FFFFFF; --tooth-line:#8FA4B4; --chart-ink:#0B2E4A; --chart-label:#566C7D;
@@ -35,13 +35,13 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#08141D; --surface:#0F2130; --surface2:#132A3B; --line:#24394A; --line-strong:#3D5B71;
   --fg:#E3ECF2; --muted:#93A9B9; --red:#F07076; --red-soft:#3A1A20; --hover:rgba(79,179,201,.14);
-  --teal:#4FB3C9; --teal2:#5CC3B7; --navy:#CFE2EE;
+  --teal:#4FB3C9; --teal2:#5CC3B7; --tealt:#5CC3B7; --onteal:#08141D; --navy:#CFE2EE;
   --tooth:#17304280; --tooth-line:#4E6C82; --chart-ink:#DCEAF3; --chart-label:#93A9B9;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25); --pd4-bg:#4A3510; --pd4-fg:#F5C76B; --pd6-bg:#4D1A22; --pd6-fg:#FFB3BA; --p-gm:#7FA8F0; --p-grid:#1D3242; --good:#5CC79B; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#08141D; --surface:#0F2130; --surface2:#132A3B; --line:#24394A; --line-strong:#3D5B71;
   --fg:#E3ECF2; --muted:#93A9B9; --red:#F07076; --red-soft:#3A1A20; --hover:rgba(79,179,201,.14);
-  --teal:#4FB3C9; --teal2:#5CC3B7; --navy:#CFE2EE;
+  --teal:#4FB3C9; --teal2:#5CC3B7; --tealt:#5CC3B7; --onteal:#08141D; --navy:#CFE2EE;
   --tooth:#17304280; --tooth-line:#4E6C82; --chart-ink:#DCEAF3; --chart-label:#93A9B9;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25); --pd4-bg:#4A3510; --pd4-fg:#F5C76B; --pd6-bg:#4D1A22; --pd6-fg:#FFB3BA; --p-gm:#7FA8F0; --p-grid:#1D3242; --good:#5CC79B; color-scheme:dark}
 body.plan{--accent:var(--red)}
@@ -68,7 +68,7 @@ body.plan{--accent:var(--red)}
 .tc.mid{margin-left:12px}
 .tc.abs{align-self:stretch;background:repeating-linear-gradient(135deg,transparent 0 5px,var(--line) 5px 6px);border-radius:4px}
 .tc.head{font-weight:700;font-size:13.5px;color:var(--chart-ink);justify-content:center}
-.tc.head small{font-size:10px;color:var(--teal2);margin-left:3px;font-weight:700}
+.tc.head small{font-size:10px;color:var(--tealt);margin-left:3px;font-weight:700}
 .pin{width:21px;height:23px;padding:0;text-align:center;border:1px solid var(--line);border-radius:4px;background:var(--surface2);font-size:13.5px;font-variant-numeric:tabular-nums}
 .pin:focus{border-color:var(--teal);outline:2px solid var(--teal);outline-offset:0}
 .pin.gm{color:var(--p-gm)}
@@ -96,7 +96,7 @@ button{cursor:pointer}
 .top .wrap{display:flex;align-items:center;gap:16px;padding-block:12px;flex-wrap:wrap}
 .brand{display:flex;align-items:baseline;gap:8px;margin-right:8px}
 .brand b{font-family:var(--f-head);font-size:22px;color:var(--navy);letter-spacing:-.01em}
-.brand span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--teal2);font-weight:700}
+.brand span{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--tealt);font-weight:700}
 .patients{display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex:1;min-width:0}
 .chip{border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:5px 12px;font-size:14px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip[aria-current="true"]{background:var(--navy);border-color:var(--navy);color:var(--surface)}
@@ -143,19 +143,23 @@ h3{font-size:12px;font-family:var(--f-body);text-transform:uppercase;letter-spac
 #pLabel{flex:1 1 180px;font-size:16px;font-weight:700}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 12px;font-size:14px;font-weight:700;color:var(--navy)}
 .btn:hover{background:var(--hover)}
-.btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn.primary{background:var(--teal);border-color:var(--teal);color:var(--onteal)}
 .btn.primary:hover{filter:brightness(1.07)}
 .btn.danger{color:var(--red)}
 .btn.armed{background:var(--red);border-color:var(--red);color:#fff}
 .btn:disabled{opacity:.45;cursor:default}
 .seg.small button{padding:6px 10px;font-size:13px}
-.pill{font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--teal2);border:1px solid var(--teal2);border-radius:999px;padding:2px 8px}
+.pill{font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--tealt);border:1px solid var(--teal2);border-radius:999px;padding:2px 8px}
 .chart-scroll{overflow-x:auto;border-radius:8px;background:var(--surface2);border:1px solid var(--line)}
 #chart svg{display:block;width:100%;min-width:700px;height:auto;user-select:none;-webkit-user-select:none}
 #chart .s{cursor:pointer;transition:stroke .1s}
 #chart .s:hover{stroke:var(--accent);stroke-width:2.4}
 #chart .hit{cursor:pointer}
 #chart .hit:hover{fill:var(--hover)}
+#chart:focus{outline:none}
+#chart .kbcur{display:none;fill:none;stroke:var(--accent);stroke-width:3;pointer-events:none}
+#chart:focus-visible .kbcur{display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .status{margin:10px 2px 0;font-size:13.5px;color:var(--muted);min-height:1.4em}
 .status b{color:var(--accent)}
 
@@ -221,8 +225,8 @@ textarea.field{width:100%;min-height:118px;resize:vertical;margin-top:10px;line-
         <button class="btn" id="undo" disabled>Undo</button>
         <button class="btn danger" id="clear">Clear chart</button>
       </div>
-      <div class="chart-scroll"><div id="chart"></div></div>
-      <p class="status" id="status"></p>
+      <div class="chart-scroll"><div id="chart" tabindex="0" role="application" aria-label="Palmer dental chart" aria-describedby="chartKeys"></div></div>
+      <p class="status" id="status" role="status"></p><p class="sr" id="chartKeys">Arrow keys move between teeth, Home and End go to the ends of the arch. Enter charts the whole tooth. O, M, D, B, L and R chart one surface: occlusal, mesial, distal, buccal, lingual or palatal, and root.</p>
     </div>
 
     <div class="split">
@@ -617,8 +621,18 @@ function chartBody(p,pal,interactive){
  return o+under+teeth+over;
 }
 function renderChart(){
- $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Palmer dental chart">${chartBody(P_(),screenPal(),true)}</svg>`;
+ $('chart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Palmer dental chart">${chartBody(P_(),screenPal(),true)}</svg>`;kbDraw();
 }
+/* ---------- charting from the keyboard: one marker on the chart, moved with the arrows ---------- */
+const KB={arch:'U',i:0},KBS={o:'o',i:'o',m:'m',d:'d',b:'b',l:'l',p:'l',r:'r'};
+function kbId(){const a=archOrder(P_(),KB.arch);KB.i=Math.max(0,Math.min(KB.i,a.length-1));return a[KB.i]}
+function kbDraw(){const id=kbId(),h=$('chart').querySelector(`.hit[data-t="${id}"]`),svg=$('chart').querySelector('svg');if(!h||!svg)return;
+ let c=svg.querySelector('.kbcur');if(!c){c=document.createElementNS('http://www.w3.org/2000/svg','rect');c.setAttribute('class','kbcur');c.setAttribute('rx',6);svg.appendChild(c)}
+ for(const k of ['x','y','width','height'])c.setAttribute(k,h.getAttribute(k))}
+function kbSay(id){const t=P_().teeth[id],a=[];if(t){for(const s of ['o','m','d','b','l','r']){const st=t.s[s];if(!st)continue;const n=surfName(s,id);
+   if(st.c)a.push(n+' caries');if(st.ex)a.push(`${n} ${MAT[base(st.ex)]||st.ex}`);if(st.pl)a.push(`${n} ${MAT[base(st.pl)]||st.pl}, planned`)}
+  for(const [L,w] of [['ex',''],['pl',', planned']])for(const f of t[L])a.push((TOOL[base(f)]||{label:base(f)}).label.toLowerCase()+w)}
+ return `<b>${id}</b>: ${a.join('; ')||'nothing charted'}.`}
 
 /* ---------- export image ---------- */
 const EH0=370;let EH=EH0,EW=W;
@@ -879,7 +893,15 @@ function apply(id,surf){
 }
 
 /* ---------- events ---------- */
-$('chart').addEventListener('click',e=>{const el=e.target.closest('[data-t]');if(el)apply(el.dataset.t,el.dataset.s||null)});
+$('chart').addEventListener('click',e=>{const el=e.target.closest('[data-t]');if(!el)return;const a=archOrder(P_(),el.dataset.t[0]),i=a.indexOf(el.dataset.t);if(i>=0){KB.arch=el.dataset.t[0];KB.i=i}apply(el.dataset.t,el.dataset.s||null)});
+$('chart').addEventListener('focus',()=>{if($('chart').matches(':focus-visible'))setStatus(kbSay(kbId())+` Arrows move. ${['surf','erase'].includes(TOOL[tool].kind)?'O M D B L R chart a surface.':'Enter charts the tooth.'}`)});
+$('chart').addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key,n=archOrder(P_(),KB.arch).length,kind=TOOL[tool].kind,surf=k.length===1?KBS[k.toLowerCase()]:null;
+ const go=()=>{e.preventDefault();kbDraw();const id=kbId();setStatus(kbSay(id));$('chart').querySelector('.kbcur').scrollIntoView({block:'nearest',inline:'nearest'})};
+ if(k==='ArrowRight'){KB.i=Math.min(n-1,KB.i+1);return go()}if(k==='ArrowLeft'){KB.i=Math.max(0,KB.i-1);return go()}
+ if(k==='ArrowUp'||k==='ArrowDown'){KB.arch=k==='ArrowUp'?'U':'L';return go()}if(k==='Home'){KB.i=0;return go()}if(k==='End'){KB.i=n-1;return go()}
+ if(k!=='Enter'&&k!==' '&&!(surf&&['surf','erase'].includes(kind)))return;e.preventDefault();const id=kbId();
+ if(kind==='surf'&&!surf){setStatus(`<b>${TOOL[tool].label}</b> goes on a surface of ${id}: press O, M, D, B, ${id[0]==='U'?'P':'L'}, or R for the root.`);return}
+ const was=$('status').innerHTML;apply(id,surf||null);if($('status').innerHTML===was)setStatus(kbSay(kbId()))});
 document.querySelector('.tools').addEventListener('click',e=>{
  const vb=e.target.closest('[data-var]');if(vb){toolVar[tool]=vb.dataset.var;renderTools();setStatus();return}
  const b=e.target.closest('[data-tool]');if(!b)return;tool=b.dataset.tool;renderTools();setStatus()});

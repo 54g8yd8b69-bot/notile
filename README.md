@@ -72,6 +72,8 @@ A history and examination proforma for tooth wear (Assess group):
 
 Palmer dental charting and six-point pocket charting (6PPC). Charts existing and planned work, caries depth, root caries, fixed and removable prosthodontics, mixed dentition and retained primary teeth, then builds a copy-paste note and a chart image.
 
+Teeth can be charted without a mouse: Tab to the chart, arrow keys move between teeth, Enter charts the whole tooth, and O, M, D, B, L (or P) and R chart one surface with the chosen tool.
+
 Open the chart: https://notile.co.uk/notile/chart/
 
 The same chart is built into Notile (Dental chart button), where the summary and image go into the main note.
