@@ -1,6 +1,9 @@
 // Notile and Notile Chart smoke tests. Serve the site root with this repo at /notile/.
 const {page,expect,test,noErrors,run}=require('./harness');
 run({name:'Notile',fn:async()=>{
+  await test('The footer says the prompts need checking and that Notile is not a registered medical device',async()=>{
+    const pg=await page('/notile/'),t=(await pg.$$eval('.foot span',a=>a.map(x=>x.textContent))).join(' ');
+    expect(!/not a clinical decision tool/.test(t)&&/not registered as a medical device/.test(t)&&/check .* against the source/i.test(t)&&/you remain responsible/.test(t),'footer: '+t);await noErrors(pg)});
   await test('every template renders a note',async()=>{const pg=await page('/notile/');
     const ids=await pg.$$eval('#tabs [data-t]:not([hidden])',b=>b.map(x=>x.dataset.t));expect(ids.length>=15,'expected 15+ templates, got '+ids.length);
     for(const id of ids){await pg.click(`[data-t="${id}"]`);await pg.waitForTimeout(150);const out=await pg.inputValue('#out');expect(out.trim().length>10,`empty note for ${id}`)}

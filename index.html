@@ -514,7 +514,7 @@ html[data-setting="practice"] .cbar.hosp{display:none}
       <textarea id="out" spellcheck="true" aria-label="Note text, editable"></textarea>
       <div class="foot">
         <span>Nothing is sent anywhere. Don't type patient names, CHI or hospital numbers.</span>
-        <span>Notile is a writing aid, not a clinical decision tool. Check every note and chart before it goes into the record; you remain responsible for its accuracy.</span>
+        <span>Notile is a writing aid and is not registered as a medical device. Check its prescribing, bleeding risk and MRONJ prompts against the source, and every note and chart before it goes into the record; you remain responsible for its accuracy.</span>
         <span class="draft"><span id="draftmsg">Notes save on this device and clear 12 hours after each patient is started.</span> <button type="button" class="linkbtn" id="clearDrafts">Clear all patients</button></span>
       </div>
     </aside>
@@ -1949,7 +1949,7 @@ function perioCalc(s){
 function perioHtml(s){const r=perioCalc(s);return r.text?`<div class="pdres"><b>${esc(r.text)}</b>${r.why.map(w=>`<small>${esc(w)}</small>`).join('')}<small>BSP implementation of the 2017 classification. Check against the BSP flowchart.</small></div>`:''}
 {const ex=T.find(t=>t.id==='exam'),i=ex.sections.findIndex(x=>x.t==='Periodontal');ex.sections.splice(i+1,0,PERIO)}
 
-// ---------- discussions (scenario-specific, Kiroku-style) ----------
+// ---------- discussions (scenario-specific) ----------
 // D = a discussion block; I = one tappable point that expands to a full sentence in the note.
 // rel: only offered when relevant · sug: starred as recommended for this case
 const I=(k,t,o={})=>({k,t,...o});
@@ -2215,7 +2215,7 @@ DISC.obt={after:'Visit',f:[
     I('Implants','Implants (including zygomatic implants) may improve retention in future, where suitable.'),
     I('Radiotherapy','After radiotherapy, sore areas heal slowly and extractions carry a risk of osteoradionecrosis.',{rel:s=>s.rt&&s.rt!=='None',sug:s=>s.rt&&s.rt!=='None'})]),
   ...OUTCOME]};
-// ---------- more discussion tiles (Kiroku-style sentences) ----------
+// ---------- more discussion tiles (full sentences) ----------
 // Extra tappable points for every template: procedure explained, benefits, more risks,
 // understanding and questions. Each tile writes one full sentence into the note.
 const dMore=(tid,fields)=>{const a=DISC[tid].f,i=a.findIndex(f=>f.id==='pq');a.splice(i<0?a.length:i,0,...fields)};

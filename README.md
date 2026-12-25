@@ -97,7 +97,7 @@ Every free-text box, and the note itself, has a **🎤 Dictate** button. Tap it,
 - Runs entirely in the browser. Nothing is sent anywhere, including dictation audio, which is transcribed on the device.
 - Notile drafts are kept on the device you use and clear 12 hours after each patient is started. Standalone charts stay in that browser until deleted.
 - Do not type patient names, CHI or hospital numbers.
-- Notile and Notile Chart are writing and recording aids, not clinical decision tools. Check every note and chart before it goes into the record; the clinician remains responsible for its accuracy.
+- Notile and Notile Chart are writing and recording aids and are not registered as medical devices. Check the prescribing, bleeding risk and MRONJ prompts against the source, and every note and chart before it goes into the record; the clinician remains responsible for its accuracy.
 - Clinic and supervisor names are typed by each user and remembered only on their own device.
 
 ## Tests
